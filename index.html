@@ -64,6 +64,17 @@ h2{font-size:18px;margin:14px 0 8px}
 .shake1{animation:sh1 .35s}
 .shake2{animation:sh2 .45s}
 .shake3{animation:sh3 .6s}
+.p-tanki{animation:pT .25s infinite}.p-nonki{animation:pN 2.4s ease-in-out infinite}.p-okubyo{animation:pO .12s infinite}
+.p-medatsu{animation:pM 1.6s ease-in-out infinite}.p-majime{animation:pJ 1s steps(2) infinite}.p-kimagure{animation:pK 2.2s ease-in-out infinite}
+@keyframes pT{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes pN{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.97)}}
+@keyframes pO{0%,100%{transform:translateX(-1.5px)}50%{transform:translateX(1.5px)}}
+@keyframes pM{0%,100%{transform:rotate(0)}40%{transform:rotate(-9deg) scale(1.04)}60%{transform:rotate(-9deg) scale(1.04)}}
+@keyframes pJ{0%{transform:translateY(0)}100%{transform:translateY(-4px)}}
+@keyframes pK{0%,100%{transform:rotate(0) translateX(0)}30%{transform:rotate(14deg) translateX(10px)}60%{transform:rotate(-8deg) translateX(-6px)}}
+#hatch.quake{animation:qk .45s}
+@keyframes qk{0%,100%{transform:translate(0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-2px)}}
+.newst{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#ff5a4e;border-radius:6px;padding:1px 6px;transform:rotate(-6deg)}
 @keyframes sh1{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
 @keyframes sh2{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}}
 @keyframes sh3{0%,100%{transform:rotate(0) scale(1)}15%{transform:rotate(-16deg) scale(1.05)}30%{transform:rotate(15deg) scale(1.08)}45%{transform:rotate(-14deg) scale(1.1)}60%{transform:rotate(12deg) scale(1.12)}80%{transform:rotate(-6deg) scale(1.15)}}
@@ -310,7 +321,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v6';
+const VER='v7';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -381,6 +392,7 @@ function mixHue(h1,h2,t){let d=((h2-h1+540)%360)-180;return h1+d*t}
 const SYL1=['ポ','ガ','ム','ピ','ド','ベ','モ','ザ','ク','プ','ニ','ラ','ゴ','ペ','チ','ズ','ボ','キ','メ','ノ','バ','ヌ','ヨ','ギ'];
 const SYL2=['ル','ン','ッ','ロ','リ','ポ','ム','ガ','ヤ','モ','コ','ピ','ラ','ド'];
 const SYL3=['ン','ゴ','ス','ラ','ポ','タ','ル','ノ','ジ','ゾ','モ','チ','ロ','ク','ボ'];
+const OMEN={tanki:'中から叩いてる!',nonki:'…いびきが聞こえる',okubyo:'卵がふるえてる',medatsu:'卵がポーズをとった?',majime:'コン、コン…規則正しい音',kimagure:'卵が勝手に転がった'};
 const PERS={
   tanki:{n:'短気',d:'すぐ殴りにいく。力むと外す',lines:{start:'さっさとやる|ぞ',atk:'おらぁ',hit:'いってぇな',sp:'これでも食らえ',win:'当然|だ',lose:'次は負けん|'}},
   nonki:{n:'のんき',d:'ときどきぼーっとする。そのぶん回復する。打たれ強い',lines:{start:'ねむい|なぁ',atk:'えいっ',hit:'あいたた',sp:'本気だすよ〜',win:'勝っちゃった|',lose:'まぁいっか|'}},
@@ -455,7 +467,11 @@ function makeMonster(store){
   let rare=0; if(store.chain==='jimoto')rare+=2; if(store.special)rare+=1; if(store.unmapped)rare+=1;
   const hr=store.hour; const night=(hr>=22||hr<5);
   if(hr>=0&&hr<4)rare+=1;
+  // 店ごとの隠しレア(行ってみないと分からない。別の乱数なので見た目は変わらない)
+  const lx=rngFrom(hashStr(store.key+'#luck'))();
+  rare+= lx<.02?3 : lx<.09?2 : lx<.33?1 : 0;
   rare=Math.min(3,rare);
+  if(lx<.02)g.shiny=true;
   const budget=170+rare*9;
   const w=[r()+.6,r()+.6,r()+.6,r()+.6];const ws=w.reduce((a,b)=>a+b);
   const st={hp:Math.round(55+budget*.45*w[0]/ws*1.6),atk:Math.round(18+budget*.55*w[1]/ws),def:Math.round(18+budget*.55*w[2]/ws),spd:Math.round(18+budget*.55*w[3]/ws)};
@@ -487,8 +503,9 @@ function lighten(c,a){const h=hexOrHsl(c);return hsl(h[0],h[1],h[2]+a)}
 function monSVG(m,opt={}){
   const g=m.g, id='m'+(SVGID++);
   const night=m.night&&!opt.day;
-  const O='#2a2230', SW=4.5;
+  let O='#2a2230'; const SW=4.5;
   let c1=g.c1,c2=g.c2,c3=g.c3;
+  if(g.shiny&&!opt.sil){[c2,c3]=[c3,c2];O='#a87400'}
   if(night){c1=darken(c1,18);c2=darken(c2,12)}
   if(opt.sil){c1=c2=c3='#3a3340'}
   const bodies=[
@@ -592,7 +609,7 @@ function monSVG(m,opt={}){
 }
 
 /* ---------- 卵 ---------- */
-function eggSVG(chain,crack,rare=0){
+function eggSVG(chain,crack,rare=0,glow){
   const C=CHAINS[chain];const cols=C.cols||['#ff6f61','#ffc23d','#3cc7a0'];
   const eid='ec'+(SVGID++);
   let s=`<svg viewBox="0 0 220 260"><defs><clipPath id="${eid}"><path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z"/></clipPath></defs>`+
@@ -602,6 +619,8 @@ function eggSVG(chain,crack,rare=0){
   `<ellipse cx="80" cy="70" rx="20" ry="34" fill="#fff" opacity=".8" transform="rotate(20 80 70)"/></g>`;
   const cc=rare>=2?'#e0a800':'#2a2230';
   if(rare>=2&&crack>=1)s+=`<g fill="#ffe27a" stroke="#2a2230" stroke-width="1.5">${[[40,60],[180,90],[30,200],[190,210],[110,20]].map(([x,y])=>`<path d="M${x},${y-8} L${x+2},${y-2} L${x+8},${y} L${x+2},${y+2} L${x},${y+8} L${x-2},${y+2} L${x-8},${y} L${x-2},${y-2}Z"/>`).join('')}</g>`;
+  if(glow&&crack>=1)s+=`<g fill="none" stroke="${glow}" stroke-width="12" opacity=".45" stroke-linejoin="round"><path d="M70,90 l14,12 l-8,14 l16,10"/>${crack>=2?'<path d="M150,70 l-10,16 l14,10 l-12,18 l10,10"/>':''}</g>`;
+  if(rare===1&&crack>=1)s+=`<g fill="#fff6c8" stroke="#2a2230" stroke-width="1.5">${[[44,64],[176,96]].map(([x,y])=>`<path d="M${x},${y-7} L${x+2},${y-2} L${x+7},${y} L${x+2},${y+2} L${x},${y+7} L${x-2},${y+2} L${x-7},${y} L${x-2},${y-2}Z"/>`).join('')}</g>`;
   if(crack>=1)s+=`<path d="M70,90 l14,12 l-8,14 l16,10" fill="none" stroke="${cc}" stroke-width="4" stroke-linejoin="round"/>`;
   if(crack>=2)s+=`<path d="M150,70 l-10,16 l14,10 l-12,18 l10,10" fill="none" stroke="${cc}" stroke-width="4" stroke-linejoin="round"/>`;
   if(crack>=3)s+=`<path d="M20,130 l30,-10 l14,14 l22,-16 l20,18 l24,-18 l22,16 l20,-12 l30,10" fill="none" stroke="${cc}" stroke-width="5" stroke-linejoin="round"/>`;
@@ -621,7 +640,8 @@ function noise(d,v=.15,when=0){if(S.mute)return;const a=ac();if(!a)return;const 
   s.connect(g);g.connect(a.destination);s.start(a.currentTime+when)}
 const SE={
   tick:()=>tone(660,.06,'square',.05),
-  shake:n=>{tone(200+n*60,.12,'triangle',.12,0,1.4);noise(.08,.06)},
+  shake:n=>{tone(220*Math.pow(1.122,n-1),.12,'triangle',.12,0,1.4);noise(.08,.04+n*.015)},
+  up:r=>{[523,659,784,1047,1319,1568].slice(0,2+r*2).forEach((f,i)=>tone(f,.14,'triangle',.08,i*.07))},
   crack:()=>{noise(.25,.25);tone(1200,.08,'square',.05)},
   pop:()=>{tone(523,.12,'square',.08);tone(659,.12,'square',.08,.1);tone(784,.12,'square',.08,.2);tone(1047,.35,'square',.08,.3)},
   rare:()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,.25,'triangle',.08,i*.09));tone(2093,.6,'sine',.06,.4)},
@@ -868,7 +888,10 @@ function thumbOf(img){const W=320,H=240;const cv=document.createElement('canvas'
   x.drawImage(img,sx,sy,sw,sh,0,0,W,H);return cv.toDataURL('image/jpeg',.7)}
 
 /* ---------- 誕生 ---------- */
-let birthing=false;
+let birthing=false,NEWP=null;
+function newParts(m){const own=S.order.map(k=>S.mons[k]).filter(Boolean);const o={};
+  if(!own.some(x=>x.g.trait===m.g.trait))o.trait=1;if(!own.some(x=>x.pers===m.pers))o.pers=1;if(!own.some(x=>x.skill===m.skill))o.skill=1;return o}
+function wardProg(w){if(!w)return null;const c=S.order.filter(k=>S.mons[k]&&S.mons[k].ward===w).length;const u=Object.entries(S.known||{}).filter(([k,v])=>!S.mons[k]&&v.ward===w).length;return{c,t:c+u}}
 async function birth(store,photo){
   if(birthing)return;
   const existing=S.mons[store.key];
@@ -884,6 +907,7 @@ async function birth(store,photo){
     window.FAST=1;
     const m=makeMonster(store);
     m.caughtAt=Date.now();m.wins=0;m.losses=0;m.visits=1;m.no=(S.nextNo=(S.nextNo||S.order.length)+1);
+    NEWP={key:m.key,...newParts(m)};
     await hatchShow(m,photo);
     if(!S.order.includes(m.key))S.order.push(m.key);
     S.mons[m.key]=m;
@@ -896,23 +920,24 @@ async function birth(store,photo){
 function hatchShow(m,photo){
   return new Promise(resolve=>{
     const H=$('hatch'),E=$('egg'),msg=$('hatchMsg'),fl=$('flash'),rays=$('rays'),HC=$('hatchCard'),PC=$('pchip');
-    H.classList.toggle('night',m.night);H.classList.add('on');rays.style.opacity=0;rays.classList.toggle('gold',m.rare>=2);
+    H.classList.toggle('night',m.night);H.classList.add('on');rays.style.opacity=0;rays.classList.remove('gold');
     HC.classList.remove('show');HC.innerHTML='';PC.classList.remove('show');if(photo)PC.src=photo;
     const need=m.rare>=3?5:m.rare>=2?4:3;
-    let crack=0;E.innerHTML=eggSVG(m.chain,0,m.rare);E.className='';E.style.display='';msg.textContent='タップして割ろう!';
+    let crack=0,eggR=0;E.innerHTML=eggSVG(m.chain,0,0,m.g.c1);E.onanimationend=()=>{if(!done&&crack>=1&&!busy)E.className='p-'+m.pers};E.className='';E.style.display='';msg.textContent='タップして割ろう!';
     let busy=false,auto=null,done=false;
     const tapEgg=async()=>{
       if(busy||done)return;busy=true;clearTimeout(auto);crack++;ac();
       const lv=Math.min(3,Math.ceil(crack/need*3));
-      E.className='';void E.offsetWidth;E.className='shake'+lv;SE.shake(lv);
-      E.innerHTML=eggSVG(m.chain,crack>=need?3:Math.min(2,lv),m.rare);
-      if(crack===1){msg.textContent=`${m.town}の気配…`;PC.classList.add('show')}
-      if(crack===2)msg.textContent=m.rare>=2?'…なにか光ってる!':'もうすぐ!';
+      E.className='';void E.offsetWidth;E.className='shake'+lv;SE.shake(crack);
+      if(crack===2&&m.rare>=1){eggR=m.rare;SE.up(m.rare);H.classList.remove('quake');void H.offsetWidth;H.classList.add('quake');if(m.rare>=2)rays.classList.add('gold')}
+      E.innerHTML=eggSVG(m.chain,crack>=need?3:Math.min(2,lv),eggR,m.g.c1);
+      if(crack===1){msg.textContent=`${m.town}の気配… ${OMEN[m.pers]||''}`;PC.classList.add('show')}
+      if(crack===2)msg.textContent=m.rare>=3?'卵の色が変わった…!?':m.rare>=2?'…金色に光りだした!':m.rare>=1?'あれ、なにか光った?':'もうすぐ!';
       if(crack===3&&need>3)msg.textContent=m.rare>=3?'すごい光だ!!':'まだ割れない…!';
       if(crack===4&&need>4)msg.textContent='これは…!!';
       if(crack>=need){
         done=true;
-        await sleepR(m.rare>=2?1000:500);
+        if(m.rare>=2){H.classList.remove('quake');void H.offsetWidth;H.classList.add('quake');await sleepR(400);msg.textContent='……';await sleepR(500)}else await sleepR(500);
         SE.crack();fl.style.transition='none';fl.style.opacity=1;
         await sleepR(60);
         E.innerHTML=monSVG(m,{sil:true});E.className='pop';msg.textContent='';PC.classList.remove('show');
@@ -924,7 +949,7 @@ function hatchShow(m,photo){
         SE.born(m.chain,m.rare);
         await sleepR(700);
         HC.innerHTML=`<div class="sub" style="color:inherit">${esc(m.town)}生まれの ${esc(m.species)}</div><div style="font-weight:700">${esc(epithet(m))}</div><div class="hn">${esc(m.name)}</div><div class="hs" id="hcStars"></div>`+
-          `<div class="hl">「${esc(say(m,'start'))}」</div><button class="btn big" id="hcOk">仲間にする</button>`;
+          `<div class="hl">「${esc(say(m,'start'))}」</div>${(()=>{const n=[];if(NEWP&&NEWP.pers)n.push('性格「'+PERS[m.pers].n+'」');if(NEWP&&NEWP.trait)n.push('特徴「'+TRAITS.find(t=>t.k===m.g.trait).n+'」');if(NEWP&&NEWP.skill)n.push('技「'+SKILLS[m.skill].n+'」');return n.length?`<div class="sub" style="color:inherit;margin:6px auto;max-width:300px;white-space:normal;line-height:1.6"><span class="newst">NEW!</span> はじめての${n.join('・')}</div>`:''})()}<button class="btn big" id="hcOk">仲間にする</button>`;
         HC.classList.add('show');
         const okP=new Promise(r=>{$('hcOk').onclick=()=>{$('hcOk').textContent='登録中…';$('hcOk').disabled=true;r()};if(window.AUTOTEST&&!Q.has('hold'))setTimeout(r,2400)});
         let pressed=false;okP.then(()=>pressed=true);
@@ -956,11 +981,11 @@ function cardHTML(m){
     <div class="sub reveal" style="text-align:center;font-weight:700">${esc(epithet(m))}</div>
     <div class="mname reveal">${esc(m.name)}</div>
     <div class="stars reveal">${'★'.repeat(m.rare+1)}${'☆'.repeat(3-m.rare)}</div>
-    <div class="tags reveal"><span class="tag">${esc(m.species)}</span><span class="tag">${CHAINS[m.chain].label}</span>${m.sawNight?'<span class="tag">夜の姿も見た</span>':''}${m.sawDay?'<span class="tag">昼の姿も見た</span>':''}${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?'<span class="tag">地図にない店で発見</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}</div>
+    <div class="tags reveal"><span class="tag">${esc(m.species)}</span><span class="tag">${CHAINS[m.chain].label}</span>${m.sawNight?'<span class="tag">夜の姿も見た</span>':''}${m.sawDay?'<span class="tag">昼の姿も見た</span>':''}${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?'<span class="tag">地図にない店で発見</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}${m.g.shiny?'<span class="tag" style="background:#ffe9a8">✨色ちがい</span>':''}</div>
     <dl class="info">
-      <div class="reveal"><dt>性格</dt><dd>${P.n} <span class="sub">… ${P.d}</span></dd></div>
-      <div class="reveal"><dt>ひとつだけの特徴</dt><dd>${T.n}${m.g.trait==='nobori'?`(${m.g.nobori})`:''}</dd></div>
-      <div class="reveal"><dt>必殺技</dt><dd>${K.n} <span class="sub">… ${K.d}${m.skillWhy?`(${esc(m.skillWhy)})`:''}</span></dd></div>
+      <div class="reveal"><dt>性格</dt><dd>${P.n}${NEWP&&NEWP.key===m.key&&NEWP.pers?'<span class="newst">NEW!</span>':''} <span class="sub">… ${P.d}</span></dd></div>
+      <div class="reveal"><dt>ひとつだけの特徴</dt><dd>${T.n}${m.g.trait==='nobori'?`(${m.g.nobori})`:''}${NEWP&&NEWP.key===m.key&&NEWP.trait?'<span class="newst">NEW!</span>':''}</dd></div>
+      <div class="reveal"><dt>必殺技</dt><dd>${K.n}${NEWP&&NEWP.key===m.key&&NEWP.skill?'<span class="newst">NEW!</span>':''} <span class="sub">… ${K.d}${m.skillWhy?`(${esc(m.skillWhy)})`:''}</span></dd></div>
       <div class="reveal"><dt>得意な作戦</dt><dd>${PERS_TAC[m.pers]?`「${TACS[PERS_TAC[m.pers]].n}」(この作戦だと少し強い)`:'なし(気分しだい)'}</dd></div>
       <div class="reveal"><dt>好き・苦手</dt><dd>${LIKE_N[m.likeTime]}に戦うと元気 / ${CHAINS[m.rival].sp}が苦手</dd></div>
       <div class="reveal"><dt>口ぐせ</dt><dd>「${esc(say(m,'start'))}」</dd></div>
@@ -970,7 +995,9 @@ function cardHTML(m){
   </div>`;
 }
 async function renderDetail(m,opt={}){
-  $('detailCard').innerHTML=(opt.again?`<div class="notice">この店の子はもう仲間にいます(${m.visits||2}回目の来店)。同じ店からは、いつも同じ子が生まれます。${opt.newForm?`<br><b>${opt.newForm}を見た!</b> カードの絵をタップすると切りかえられます。`:''}</div>`:'')+cardHTML(m);
+  if(!opt.fresh)NEWP=null;
+  const wp=opt.fresh&&m.ward?wardProg(m.ward):null;
+  $('detailCard').innerHTML=(wp&&wp.t>1?`<div class="notice">${esc(m.ward)}の店 <b>${wp.c} / ${wp.t}</b>${wp.c>=wp.t?' コンプ!':`(あと${wp.t-wp.c}店でコンプ)`}</div>`:'')+(opt.again?`<div class="notice">この店の子はもう仲間にいます(${m.visits||2}回目の来店)。同じ店からは、いつも同じ子が生まれます。${opt.newForm?`<br><b>${opt.newForm}を見た!</b> カードの絵をタップすると切りかえられます。`:''}</div>`:'')+cardHTML(m);
   fillPhotos($('detailCard'));
   if(m.sawNight||m.sawDay){const mon=$('detailCard').querySelector('.mon');let alt=false;mon.style.cursor='pointer';
     mon.onclick=()=>{alt=!alt;const form=alt?(m.night?{...m,night:false}:{...m,night:true}):m;mon.innerHTML=monSVG(form);toast(alt?(m.night?'昼の姿':'夜の姿'):'生まれたときの姿')}}
@@ -994,13 +1021,14 @@ function renderDex(){
   $('dexFilters').innerHTML=fs.map(([k,l])=>`<button class="chip ${dexFilter===k?'on':''}" data-f="${k}">${l}</button>`).join('');
   $('dexFilters').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{dexFilter=b.dataset.f;renderDex()});
   if(!mons.length&&!Object.keys(S.known||{}).length){$('dexBody').innerHTML='<div class="notice">まだ仲間がいません。コンビニを撮りに行こう。</div>';return}
-  const cell=m=>`<div class="cell" data-k="${esc(m.key)}">${monSVG(m)}<div class="n">${m.no?`<span class="sub">${String(m.no).padStart(3,'0')}</span> `:''}${esc(m.name)}</div><div class="t">${esc(m.town)}</div><div class="s">${'★'.repeat(m.rare+1)}</div></div>`;
+  const cell=m=>`<div class="cell" data-k="${esc(m.key)}">${monSVG(m)}<div class="n">${m.no?`<span class="sub">${String(m.no).padStart(3,'0')}</span> `:''}${esc(m.name)}</div><div class="t">${esc(m.town)}</div><div class="s">${m.g.shiny?'✨':''}${'★'.repeat(m.rare+1)}</div></div>`;
   const known=Object.entries(S.known||{}).filter(([k])=>!S.mons[k]);
   const lp=S.lastPos;
   const ucell=([k,c])=>{const sh=makeMonster({key:k,chain:c.chain,town:c.town,ward:c.ward,tags:{},hour:12,special:c.special});sh.night=false;
     const d=lp?distM(lp.lat,lp.lon,c.lat,c.lon):null;
     return`<div class="cell unk">${monSVG(sh,{sil:!c.seen,noBg:1})}<div class="n">${c.seen?esc(sh.name)+' <span class="sub">(戦った)</span>':'???'}</div>${rareHint(c)?'<div class="s">✨レアの気配</div>':''}<div class="t">${esc(c.storeName)}</div><div class="t">${esc(c.town)}${d!=null?' ・ '+(d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km'):''}</div><div class="t">${mapLink(c.lat,c.lon)}</div></div>`};
-  let html='';
+  const cnt=f=>new Set(mons.map(f)).size;
+  let html=mons.length?`<div class="sub" style="margin:2px 0 8px">集めた種類: 特徴 <b>${cnt(m=>m.g.trait)}/${TRAITS.length}</b>・性格 <b>${cnt(m=>m.pers)}/${Object.keys(PERS).length}</b>・技 <b>${cnt(m=>m.skill)}/${Object.keys(SKILLS).length}</b>${mons.some(m=>m.g.shiny)?'・✨色ちがい '+mons.filter(m=>m.g.shiny).length:''}</div>`:'';
   if(dexFilter==='area'){
     const by={};mons.forEach(m=>{const a=m.ward||'どこか';(by[a]=by[a]||{c:[],u:[]}).c.push(m)});
     known.forEach(e=>{const a=e[1].ward||'どこか';(by[a]=by[a]||{c:[],u:[]}).u.push(e)});
@@ -1009,7 +1037,7 @@ function renderDex(){
   }else{
     const list=dexFilter==='all'?mons:mons.filter(m=>m.chain===dexFilter);
     const ul=(dexFilter==='all'?known:known.filter(e=>e[1].chain===dexFilter)).sort((x,y)=>lp?distM(lp.lat,lp.lon,x[1].lat,x[1].lon)-distM(lp.lat,lp.lon,y[1].lat,y[1].lon):0);
-    html=list.length?`<div class="grid">${list.slice().reverse().map(cell).join('')}</div>`:'<div class="notice">この種族はまだいません。</div>';
+    html+=list.length?`<div class="grid">${list.slice().reverse().map(cell).join('')}</div>`:'<div class="notice">この種族はまだいません。</div>';
     if(ul.length)html+=`<div class="sectionT">近所でまだ見つけていない店(${ul.length})</div><div class="grid">${ul.slice(0,30).map(ucell).join('')}</div>`;
   }
   $('dexBody').innerHTML=html;
@@ -1033,10 +1061,12 @@ async function exportData(){
 async function importData(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('読めないファイルでした');return}
   if(!d||d.app!=='konmon'||!d.S||!d.S.mons){toast('コンビニモンスターの控えではないようです');return}
-  const add=Object.keys(d.S.mons).filter(k=>!S.mons[k]);
+  const okM=m=>m&&m.g&&m.stats&&CHAINS[m.chain]&&PERS[m.pers]&&SKILLS[m.skill]&&typeof m.name==='string';
+  const add=Object.keys(d.S.mons).filter(k=>!S.mons[k]&&okM(d.S.mons[k]));
+  if(!add.length){toast('戻せる新しい子はいませんでした');return}
   if(!confirm(`控えから ${add.length}体を戻します(今の仲間はそのまま)。いいですか?`))return;
   for(const k of (d.S.order||Object.keys(d.S.mons))){if(S.mons[k]||!d.S.mons[k])continue;const m=d.S.mons[k];
-    if(!m||!m.g||!m.stats||!CHAINS[m.chain]||!PERS[m.pers]||!SKILLS[m.skill]||typeof m.name!=='string')continue;
+    if(!okM(m))continue;
     m.species=CHAINS[m.chain].sp;m.key=k;m.no=S.nextNo=(S.nextNo||S.order.length)+1;
     const ph=m.photo;delete m.photo;S.mons[k]=m;S.order.push(k);if(ph&&!(d.photos&&d.photos[k]))await savePhoto(m,ph);
     if(d.photos&&d.photos[k])await savePhoto(m,d.photos[k])}
@@ -1332,6 +1362,7 @@ async function autoTest(kind){
     for(let i=0;i<seeds;i++){const ch=['seven','lawson','famima','ministop','jimoto','nora'][i%6];
       const m=makeMonster({key:'test:'+i+':'+(Q.get('s')||''),chain:ch,town:'京町',ward:'小倉北区',tags:{},hour:[12,23,8][i%3],special:i%4===0,photoHue:null});
       m.caughtAt=Date.now();m.wins=0;m.losses=0;S.mons[m.key]=m;S.order.push(m.key)}
+    if(Q.has('shiny')){const m=S.mons[S.order[0]];m.g.shiny=true;m.rare=3}
     save();show('dex');renderDex();return;
   }
   if(Q.has('noskip'))$('dbgSkip').checked=false;
@@ -1340,9 +1371,16 @@ async function autoTest(kind){
     if(kind==='hatch'){setTimeout(()=>{const t=setInterval(()=>{if(window.AUTOTAP)window.AUTOTAP()},500);setTimeout(()=>clearInterval(t),4000)},6000)}
     judge(f);return;
   }
+  if(kind==='egg'){const m=makeMonster({key:'egg:'+(Q.get('s')||'1'),chain:Q.get('c')||'seven',town:'京町',ward:'小倉北区',tags:{},hour:12});
+    m.rare=+(Q.get('r')||0);if(Q.get('p'))m.pers=Q.get('p');if(Q.has('shiny'))m.g.shiny=true;NEWP={key:m.key,pers:1,trait:1,skill:1};
+    hatchShow(m,null);const n=+(Q.get('t')||1);for(let i=0;i<n;i++){await sleepR(700);window.AUTOTAP()}return}
   if(kind==='icon'){const m=makeMonster({key:'icon:'+(Q.get('s')||'1'),chain:Q.get('c')||'seven',town:'',ward:'',tags:{},hour:12});m.night=false;m.rare=0;
     document.body.innerHTML=`<div style="position:fixed;inset:0;background:linear-gradient(#fff8ee 0 70%,#ffe3b8);display:flex;align-items:center;justify-content:center"><div style="width:92%;height:92%">${monSVG(m,{noBg:1})}</div></div><div style="position:fixed;left:0;right:0;top:0;height:5%;background:linear-gradient(90deg,#3cc7a0 0 33%,#ffc23d 33% 66%,#ff6f61 66%)"></div>`;
     document.querySelector('svg').style.cssText='width:100%;height:100%';return}
+  if(kind==='imp'){await autoTest('gallery');const data={app:'konmon',S:JSON.parse(JSON.stringify(S)),photos:{}};
+    data.S.mons['bad:1']={name:'こわれ',chain:'xxx'};data.S.order.push('bad:1');
+    localStorage.removeItem(SKEY);S=load();window.confirm=()=>true;
+    await importData(new File([JSON.stringify(data)],'t.json'));show('dex');renderDex();return}
   if(kind==='prep'){await autoTest('gallery');openPrep();return}
   if(kind==='dex2'||kind==='home2'||kind==='area'){await autoTest('gallery');await loadNearFoes();if(kind==='home2')show('home');else{dexFilter=kind==='area'?'area':'all';show('dex');renderDex()}return}
   if(kind==='battle'){
