@@ -18,6 +18,7 @@
   --c1:#3cc7a0; --c2:#ff6f61; --c3:#ffc23d; --card:#ffffff;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic",sans-serif;
   -webkit-user-select:none;user-select:none;overscroll-behavior:none}
@@ -215,7 +216,7 @@ img{-webkit-touch-callout:none}
 .pchip{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;width:90px;height:68px;object-fit:cover;border-radius:10px;border:3px solid #fff;
   transform:rotate(-5deg);box-shadow:0 3px 8px rgba(0,0,0,.25);opacity:0;transition:opacity .4s}
 .pchip.show{opacity:1}
-.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;
   font-size:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
 .toast.show{opacity:1}
 </style>
@@ -328,7 +329,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v13';
+const VER='v14';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -646,7 +647,7 @@ function eggSVG(chain,crack,rare=0,glow){
 
 /* ---------- 音 ---------- */
 let AC=null;
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}return AC}
+function ac(){if(AC&&AC.state==='closed')AC=null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state!=='running'){try{const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}return AC}
 ['touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>ac(),{passive:true,capture:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)ac()});
 function tone(f,d,type='square',v=.08,when=0,slide=0){if(S.mute)return;const a=ac();if(!a)return;const t=a.currentTime+when;const o=a.createOscillator(),g=a.createGain();
@@ -725,7 +726,7 @@ function getPos(){
   return new Promise((res,rej)=>{
     if(!navigator.geolocation)return rej(new Error('この端末では位置情報が使えません'));
     navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}),
-      e=>rej(new Error(e.code===1?'位置情報が許可されていません(設定でブラウザの位置情報をオンに)':'位置が取れませんでした')),
+      e=>rej(new Error(e.code===1?'位置情報が許可されていません。設定 > プライバシーとセキュリティ > 位置情報サービス > Safariのウェブサイト で「使用中のみ」と「正確な位置情報」をオンにしてね':'位置が取れませんでした')),
       {enableHighAccuracy:true,timeout:20000,maximumAge:10000});
   });
 }
@@ -829,7 +830,9 @@ function signScore(chain,f){
 /* ---------- 撮る → 判定 ---------- */
 let posPromise=null;
 let posAt=0;
-$('btnShoot').onclick=()=>{ac();posAt=Date.now();posPromise=getPos();posPromise.catch(()=>{});$('fileIn').value='';$('fileIn').click()};
+$('btnShoot').onclick=()=>{ac();
+  if(!S.geoOK&&!DEBUG){toast('先に位置情報の許可をもらいます…');getPos().then(()=>{S.geoOK=1;save();toast('位置OK! もう一度「撮る」を押してね')}).catch(e=>toast(e.message));return}
+  posAt=Date.now();posPromise=getPos();posPromise.catch(()=>{});$('fileIn').value='';$('fileIn').click()};
 $('fileIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;await judge(f)};
 
 function colorReport(f){const P=[['o','オレンジ','#F58220'],['g','緑','#1d9a4a'],['r','赤','#E8392F'],['b','青','#2C7CC9'],['y','黄','#F6C81A']];
@@ -850,6 +853,7 @@ async function judge(file){
   // 位置
   let pos;try{const fresh=posPromise&&Date.now()-posAt<20000;pos=await (fresh?posPromise:getPos()).catch(()=>getPos())}catch(e){if(!alive())return;setCheck('jLoc','とれない','ng');return fail(e.message,true)}
   if(!alive())return;
+  if(pos.acc>500){setCheck('jLoc',`ぼやけてる(±${Math.round(pos.acc)}m)`,'ng');return fail('位置がぼやけています。設定 > プライバシーとセキュリティ > 位置情報サービス > Safariのウェブサイト で「使用中のみ」と「正確な位置情報」をオンにしてね',true)}
   setCheck('jLoc',pos.acc>120?`あやしい(±${Math.round(pos.acc)}m)`:'OK','ok');
   // 近くの店
   let around;
@@ -1110,7 +1114,7 @@ function tacHint(m){const t=PERS_TAC[m.pers];return t?`${PERS[m.pers].n} → た
 $('btnFight').onclick=()=>openPrep();
 $('btnScan').onclick=()=>{ac();scanNear()};
 function updMute(){$('btnMute').textContent=S.mute?'🔇 音なし':'🔈 音あり'}
-$('btnMute').onclick=()=>{S.mute=!S.mute;save();updMute();if(!S.mute)SE.ok()};updMute();
+$('btnMute').onclick=()=>{S.mute=!S.mute;save();updMute();if(!S.mute){SE.ok();toast('音あり(iPhoneのマナーモード中は鳴りません)')}};updMute();
 function openPrep(key){
   if(!S.order.length){toast('まずはコンビニを撮って仲間を作ろう');return}
   prep.mine=key||(S.mons[prep.mine]?prep.mine:null)||S.order[S.order.length-1];prep.foe=null;if(!(S.wins||0)&&!(S.losses||0))prep.tab='walk';
@@ -1435,6 +1439,8 @@ async function autoTest(kind){
   }
 }
 migratePhotos();
+{const SA=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+ if(!SA&&!DEBUG&&/iPhone|iPad/.test(navigator.userAgent))$('home').insertAdjacentHTML('afterbegin','<div class="notice" style="background:#fff3c4">共有ボタン →「ホーム画面に追加」してから遊んでね。Safariで遊んだ分はホーム画面版に自動では引き継がれません(図鑑の「控えを保存」で移せます)</div>')}
 renderHome();
 if(DEBUG&&Q.get('auto'))autoTest(Q.get('auto'));
 window.addEventListener('error',e=>{if(DEBUG)toast('エラー: '+e.message)});
