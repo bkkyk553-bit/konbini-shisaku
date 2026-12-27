@@ -1,0 +1,2 @@
+{"name":"コンビニモンスター","short_name":"コンモン","start_url":"./","display":"standalone","background_color":"#fff8ee","theme_color":"#fff8ee",
+ "icons":[{"src":"icon.png","sizes":"180x180","type":"image/png"},{"src":"icon512.png","sizes":"512x512","type":"image/png"}]}

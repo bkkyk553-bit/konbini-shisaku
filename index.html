@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="コンモン">
 <meta name="theme-color" content="#fff8ee">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <title>コンビニモンスター(試作)</title>
 <style>
 :root{
@@ -68,6 +71,10 @@ h2{font-size:18px;margin:14px 0 8px}
 @keyframes pop{0%{transform:scale(.1) translateY(60px)}100%{transform:scale(1) translateY(0)}}
 .rays{position:absolute;width:900px;height:900px;left:50%;top:45%;margin:-450px 0 0 -450px;opacity:0;
   background:repeating-conic-gradient(rgba(255,255,255,.55) 0 8deg,transparent 8deg 20deg);animation:spin 14s linear infinite}
+#egg,#hatchMsg,.hatchcard{position:relative;z-index:1}
+.rays{z-index:0}
+#hatch.night .rays{filter:brightness(.55)}
+#hatch.night .rays.gold{filter:none}
 .rays.gold{background:repeating-conic-gradient(rgba(255,214,90,.6) 0 8deg,transparent 8deg 20deg)}
 @keyframes spin{to{transform:rotate(360deg)}}
 
@@ -114,6 +121,8 @@ h2{font-size:18px;margin:14px 0 8px}
 .foe.on{box-shadow:0 0 0 3px var(--c2) inset}
 .foe svg{width:56px;height:56px;flex:none}
 .foe .d{font-size:12px;color:var(--sub)}
+.foe .hint{color:#c2553f;font-weight:700}
+.tachelp{font-size:12px;color:var(--sub);margin:4px 0 0;text-align:center}
 .tactics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tac{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 4px;font:inherit;font-size:14px;font-weight:700}
 .tac small{display:block;font-weight:400;font-size:11px;color:var(--sub);margin-top:2px}
@@ -131,11 +140,15 @@ h2{font-size:18px;margin:14px 0 8px}
 .arena.night .hpbox{background:rgba(20,18,40,.8);color:#fff}
 #hpL{left:8px}#hpR{right:8px;text-align:right}
 .hpbox b{font-size:14px}
+.stx{font-size:11px;font-weight:700;color:#e0563f}
+.arena.night .stx{color:#ffcf6b}
 .hp{height:10px;border-radius:9px;background:#e7ddd0;overflow:hidden;margin-top:4px}
 .hp i{display:block;height:100%;background:#3cc76a;transition:width .35s}
 .hp i.low{background:#ff6f61}
 .dmg{position:absolute;font-size:30px;font-weight:900;color:#fff;-webkit-text-stroke:2px #2a2230;pointer-events:none;animation:dmg .8s forwards}
 @keyframes dmg{0%{transform:translateY(0) scale(.6);opacity:1}30%{transform:translateY(-24px) scale(1.2)}100%{transform:translateY(-50px) scale(1);opacity:0}}
+.arena.quake{animation:quake .3s}
+@keyframes quake{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,2px)}}
 .hitL{animation:hitL .3s}.hitR{animation:hitR .3s}
 @keyframes hitL{50%{transform:translateX(-14px) rotate(-6deg)}}
 @keyframes hitR{50%{transform:translateX(14px) rotate(6deg)}}
@@ -158,6 +171,33 @@ h2{font-size:18px;margin:14px 0 8px}
 /* デバッグ */
 #dbg{display:none;background:#222;color:#eee;font-size:12px;padding:8px;border-radius:10px;margin-top:14px}
 #dbg select,#dbg button{font-size:12px}
+.btn,button,.cheerbtn,#hatch,.cell,.pick,.foe,.chip{touch-action:manipulation}
+img{-webkit-touch-callout:none}
+.idle svg{animation:bob var(--bob,1.6s) ease-in-out infinite;transform-origin:50% 92%}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(.98,1.02)}}
+#fR.idle svg{animation-name:bobR}
+@keyframes bobR{0%,100%{transform:scaleX(-1) translateY(0)}50%{transform:scaleX(-1) translateY(-4px)}}
+.cutin{position:absolute;left:0;right:0;top:118px;text-align:center;font-size:26px;font-weight:900;color:#fff;
+  background:linear-gradient(90deg,transparent,rgba(42,34,48,.85) 15%,rgba(42,34,48,.85) 85%,transparent);padding:8px 0;
+  -webkit-text-stroke:1px #2a2230;animation:cutin .9s forwards;pointer-events:none;z-index:5}
+.cutin.cheer{background:linear-gradient(90deg,transparent,rgba(255,111,97,.92) 15%,rgba(255,194,61,.92) 85%,transparent)}
+@keyframes cutin{0%{transform:translateX(100%)}18%{transform:translateX(0)}82%{transform:translateX(0);opacity:1}100%{transform:translateX(-100%);opacity:0}}
+.cheerbtn.ready{background:linear-gradient(90deg,#ffc23d,#ff6f61);animation:glow .5s ease-in-out infinite alternate}
+@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.25)}}
+.gauge.full i{background:linear-gradient(90deg,#ffe14d,#ff6f61)}
+.cell.unk{opacity:.85}.cell.unk .n{color:var(--sub)}
+.nextshop{background:#fff;border-radius:14px;padding:8px 12px;font-size:13px;text-align:center;box-shadow:0 0 0 2px var(--line) inset;margin:4px 0}
+.hatchcard{text-align:center;opacity:0;transition:opacity .4s}
+.hatchcard.show{opacity:1}
+.hatchcard{text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hatchcard .hl,.hatchcard .btn{text-shadow:none}
+.hatchcard .hn{font-size:30px;font-weight:900}
+.hatchcard .hs{font-size:30px;color:#f2a900;letter-spacing:3px;min-height:38px}
+.hatchcard .hl{display:inline-block;background:#fff;color:#2a2230;border-radius:14px;padding:6px 12px;font-weight:700;font-size:15px;margin:6px 0 10px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+#hatch .btn{width:260px;margin:6px auto}
+.pchip{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;width:90px;height:68px;object-fit:cover;border-radius:10px;border:3px solid #fff;
+  transform:rotate(-5deg);box-shadow:0 3px 8px rgba(0,0,0,.25);opacity:0;transition:opacity .4s}
+.pchip.show{opacity:1}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;
   font-size:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
 .toast.show{opacity:1}
@@ -172,7 +212,8 @@ h2{font-size:18px;margin:14px 0 8px}
   <h1>コンビニモンスター</h1>
   <div class="sub">コンビニの外観を撮ると、その店だけのモンスターが生まれる。</div>
   <div class="homehero" id="homeHero"></div>
-  <div class="counter"><div>仲間 <b id="cntMon">0</b></div><div>店 <b id="cntShop">0</b></div><div>勝ち <b id="cntWin">0</b></div></div>
+  <div class="counter"><div>仲間 <b id="cntMon">0</b></div><div>近所の未発見 <b id="cntShop">0</b></div><div>勝ち <b id="cntWin">0</b></div></div>
+  <div class="nextshop" id="nextShop" style="display:none"></div>
   <button class="btn big" id="btnShoot">📷 コンビニを撮る</button>
   <div class="row">
     <button class="btn mint" id="btnDex">図鑑</button>
@@ -225,14 +266,15 @@ h2{font-size:18px;margin:14px 0 8px}
   <div id="foeList"></div>
   <div class="sectionT">③ 作戦</div>
   <div class="tactics" id="tactics"></div>
+  <div class="tachelp">ガンガン → バランス → しぶとく → ガンガン の三すくみ。しぶとくは、ガンガンで来た相手にカウンターを返す。</div>
   <button class="btn big" id="btnStart" style="margin-top:14px">勝負!</button>
 </section>
 
 <!-- バトル -->
 <section class="screen" id="battle">
   <div class="arena" id="arena">
-    <div class="hpbox" id="hpL"><b id="nmL"></b><div class="hp"><i id="hbL" style="width:100%"></i></div><span id="hvL"></span></div>
-    <div class="hpbox" id="hpR"><b id="nmR"></b><div class="hp"><i id="hbR" style="width:100%"></i></div><span id="hvR"></span></div>
+    <div class="hpbox" id="hpL"><b id="nmL"></b><div class="hp"><i id="hbL" style="width:100%"></i></div><span id="hvL"></span> <span class="stx" id="stL"></span></div>
+    <div class="hpbox" id="hpR"><b id="nmR"></b><div class="hp"><i id="hbR" style="width:100%"></i></div><span class="stx" id="stR"></span> <span id="hvR"></span></div>
     <div class="speech" id="spL"></div><div class="speech" id="spR"></div>
     <div class="fighter" id="fL"></div><div class="fighter" id="fR"></div>
   </div>
@@ -251,6 +293,8 @@ h2{font-size:18px;margin:14px 0 8px}
   <div class="rays" id="rays"></div>
   <div id="egg"></div>
   <div id="hatchMsg"></div>
+  <div class="hatchcard" id="hatchCard"></div>
+  <img class="pchip" id="pchip" alt="">
   <div id="flash"></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -258,7 +302,7 @@ h2{font-size:18px;margin:14px 0 8px}
 
 <script>
 'use strict';
-const VER='v1';
+const VER='v2';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -267,11 +311,20 @@ const DEBUG=Q.has('debug');
 const SKEY='konmon_v1';
 let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&s.mons)return s}catch(e){}return{mons:{},order:[],wins:0,losses:0}}
+const PDB={db:null,
+  open(){if(!this.db)this.db=new Promise((res,rej)=>{try{const r=indexedDB.open('konmon',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return this.db},
+  async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(v,k);
+    tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})},
+  async get(k){try{const db=await this.open();return await new Promise(res=>{const r=db.transaction('photos').objectStore('photos').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)})}catch(e){return null}}};
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+async function savePhoto(m,photo){try{await withTO(PDB.put(m.key,photo),3000);m.hasPhoto=true;delete m.photo}catch(e){m.photo=photo}}
+async function fillPhotos(root){for(const im of root.querySelectorAll('img[data-pk]')){const m=S.mons[im.dataset.pk];const v=(m&&m.photo)||await withTO(PDB.get(im.dataset.pk),3000).catch(()=>null);if(v){im.src=v;im.style.display=''}}}
+async function migratePhotos(){let ch=false;for(const k of S.order){const m=S.mons[k];if(m&&m.photo){try{await PDB.put(k,m.photo);m.hasPhoto=true;delete m.photo;ch=true}catch(e){break}}}if(ch)save()}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function save(){
   try{localStorage.setItem(SKEY,JSON.stringify(S));return true}
-  catch(e){toast('保存できる量がいっぱいです(写真を小さくして保存します)');
-    for(const k of S.order){const m=S.mons[k];if(m.photo&&m.photo.length>12000)m.photo=null}
-    try{localStorage.setItem(SKEY,JSON.stringify(S));return true}catch(e2){return false}}
+  catch(e){toast('保存できる量がいっぱいです。古いデータの整理が必要です');return false}
 }
 
 /* ---------- 乱数 ---------- */
@@ -289,10 +342,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const CHAINS={
   seven:{label:'セブン系',sp:'ナナイロ族',cols:['#F7931E','#2BA84A','#E8392F'],bias:{hp:0,atk:8,def:0,spd:2}},
   lawson:{label:'ローソン系',sp:'ミルカン族',cols:['#2C7CC9','#7FB6E8','#FFFFFF'],bias:{hp:4,atk:0,def:8,spd:-2}},
-  famima:{label:'ファミマ系',sp:'ミドリス族',cols:['#21A653','#2E7CC2','#DFF3E6'],bias:{hp:0,atk:0,def:0,spd:10}},
+  famima:{label:'ファミマ系',sp:'ミドリス族',cols:['#21A653','#2E7CC2','#DFF3E6'],bias:{hp:4,atk:4,def:0,spd:8}},
   ministop:{label:'ミニストップ系',sp:'ソフトン族',cols:['#F6C81A','#1D4FA0','#FFF3C4'],bias:{hp:14,atk:0,def:0,spd:-4}},
-  jimoto:{label:'地元チェーン',sp:'ジモト族',cols:null,bias:{hp:4,atk:4,def:4,spd:4}},
-  nora:{label:'その他',sp:'ノラ族',cols:['#8C8579','#B8A58A','#5E6B73'],bias:{hp:6,atk:-2,def:2,spd:0}},
+  jimoto:{label:'地元チェーン',sp:'ジモト族',cols:null,bias:{hp:2,atk:2,def:2,spd:2}},
+  nora:{label:'その他',sp:'ノラ族',cols:['#8C8579','#B8A58A','#5E6B73'],bias:{hp:12,atk:0,def:3,spd:0}},
 };
 function chainOf(tags){
   const s=[tags.brand,tags['brand:ja'],tags['brand:en'],tags.name,tags['name:ja'],tags['name:en'],tags.operator].filter(Boolean).join(' ');
@@ -305,7 +358,7 @@ function chainOf(tags){
 }
 function isSpecialPlace(tags){
   const s=[tags.name,tags['name:ja'],tags.branch].filter(Boolean).join(' ');
-  return /駅|病院|大学|空港|サービスエリア|パーキング|ＳＡ|ＰＡ|港|フェリー|キャンパス|ホテル|医療|市役所|区役所/.test(s)||!!tags.level;
+  return /駅|病院|大学|空港|サービスエリア|パーキング|ＳＡ|ＰＡ|港|フェリー|キャンパス|ホテル|医療|市役所|区役所/.test(s)||(!!tags.level&&!/^0(\.0)?$/.test(tags.level)&&!/^1$/.test(tags.level));
 }
 
 /* ---------- 色 ---------- */
@@ -337,20 +390,20 @@ const TRAITS=[
 const NOBORI=['からあげ','肉まん','新発売','おでん','冷やし','揚げたて','増量中','限定'];
 const SKILLS={
   drip:{n:'熱々ドリップ',t:'dmg',p:1.7,d:'熱いコーヒーをぶちまける'},
-  atm:{n:'引き出しアタック',t:'drain',p:1.3,d:'相手の体力を引き出して自分のものに'},
-  bag:{n:'レジ袋ガード',t:'guard',p:0,d:'しばらく受けるダメージを半分にする'},
-  karaage:{n:'からあげ連打',t:'multi',p:0.6,d:'3回つづけて当てる'},
+  atm:{n:'引き出しアタック',t:'drain',p:1.2,d:'相手の体力を引き出して自分のものに'},
+  bag:{n:'レジ袋ガード',t:'guard',p:0,d:'少し回復して、しばらく受けるダメージを3分の1にする'},
+  karaage:{n:'からあげ連打',t:'multi',p:0.55,d:'3回つづけて当てる'},
   nikuman:{n:'肉まんスチーム',t:'heal',p:0.35,d:'体力を大きく回復する'},
   shinya:{n:'深夜割増',t:'dmg',p:1.5,nightBonus:1.4,d:'夜にやると威力がさらに上がる'},
-  nebiki:{n:'値引きシール',t:'debuff',p:0.7,d:'当てた相手の守りを下げる'},
+  nebiki:{n:'値引きシール',t:'debuff',p:1.1,d:'当てた相手の守りを下げる'},
   oden:{n:'おでん地獄',t:'dmg',p:1.9,acc:.8,d:'すごく痛いが、たまに外す'},
-  point:{n:'ポイント二倍',t:'charge',p:0,d:'次の攻撃の威力を2倍にためる'},
+  point:{n:'ポイント二倍',t:'charge',p:0.8,d:'当てたうえで、次の攻撃の威力を2倍にためる'},
   chime:{n:'入店チャイム',t:'stun',p:0.8,d:'相手を一回ぼーっとさせる'},
-  ice:{n:'アイスの冷気',t:'slow',p:0.9,d:'相手のすばやさを下げる'},
-  shinadashi:{n:'品出しラッシュ',t:'multi',p:0.45,hits:4,d:'4回つづけて当てる'},
+  ice:{n:'アイスの冷気',t:'slow',p:1.25,d:'相手のすばやさを下げる'},
+  shinadashi:{n:'品出しラッシュ',t:'multi',p:0.5,hits:4,d:'4回つづけて当てる'},
   copy:{n:'コピー機',t:'copy',p:1.2,d:'相手の技をまねて返す'},
-  soft:{n:'ソフトクリーム旋風',t:'dmg',p:1.6,d:'ぐるぐる回って体当たり'},
-  denki:{n:'公共料金スマッシュ',t:'dmg',p:1.4,crit:.35,d:'会心が出やすい一撃'},
+  soft:{n:'ソフトクリーム旋風',t:'dmg',p:1.75,d:'ぐるぐる回って体当たり'},
+  denki:{n:'公共料金スマッシュ',t:'dmg',p:1.4,crit:.3,d:'会心が出やすい一撃'},
 };
 const CHAIN_SKILLS={seven:['drip','karaage','nebiki','point','denki'],lawson:['bag','atm','ice','nikuman','copy'],
   famima:['chime','shinadashi','karaage','drip','nebiki'],ministop:['soft','ice','nikuman','bag'],
@@ -382,14 +435,17 @@ function makeMonster(store){
   const name=pick(r,SYL1)+pick(r,SYL2)+pick(r,SYL3)+(r()<.3?pick(r,['ン','ー','ル']):'');
   const persK=pick(r,Object.keys(PERS));
   const end=pick(r,ENDS);
-  const skillK=pick(r,CHAIN_SKILLS[store.chain]);
+  let skillK=pick(r,CHAIN_SKILLS[store.chain]),skillWhy='';
+  const tg=store.tags||{};
+  if(tg.atm==='yes'){skillK='atm';skillWhy='ATMがある店だから'}
+  else if(/coffee/i.test(tg.cuisine||'')||tg['drink:coffee']==='yes'){skillK='drip';skillWhy='コーヒーが自慢の店だから'}
   const normal=NORMAL_BY_MOUTH[g.mouth];
   // 能力
   let rare=0; if(store.chain==='jimoto')rare+=2; if(store.special)rare+=1; if(store.unmapped)rare+=1;
   const hr=store.hour; const night=(hr>=22||hr<5);
   if(hr>=0&&hr<4)rare+=1;
   rare=Math.min(3,rare);
-  const budget=170+rare*14;
+  const budget=170+rare*9;
   const w=[r()+.6,r()+.6,r()+.6,r()+.6];const ws=w.reduce((a,b)=>a+b);
   const st={hp:Math.round(55+budget*.45*w[0]/ws*1.6),atk:Math.round(18+budget*.55*w[1]/ws),def:Math.round(18+budget*.55*w[2]/ws),spd:Math.round(18+budget*.55*w[3]/ws)};
   for(const k in C.bias)st[k]+=C.bias[k];
@@ -401,7 +457,7 @@ function makeMonster(store){
   const rival=pick(r,rivals);
   return{key:store.key,chain:store.chain,species:C.sp,name,town:store.town||'どこかの町',ward:store.ward||'',
     storeName:store.storeName||'',unmapped:!!store.unmapped,special:!!store.special,night,
-    pers:persK,end,skill:skillK,normal,stats:st,rare,likeTime,rival,g,lat:store.lat,lon:store.lon,hour:hr};
+    pers:persK,end,skill:skillK,skillWhy,normal,stats:st,rare,likeTime,rival,g,lat:store.lat,lon:store.lon,hour:hr};
 }
 function hexOrHsl(c){if(c[0]==='#')return hexToHsl(c);const m=c.match(/[\d.]+/g).map(Number);return m}
 
@@ -454,7 +510,8 @@ function monSVG(m,opt={}){
     `<path d="M78,${T+8} L84,${T-16} L92,${T+2} L100,${T-22} L108,${T+2} L116,${T-16} L122,${T+8}Z" fill="${c2}" stroke="${O}" stroke-width="${SW}" stroke-linejoin="round"/>`,
     `<ellipse cx="100" cy="${T-2}" rx="28" ry="11" fill="#fffaf0" stroke="${O}" stroke-width="${SW}"/><ellipse cx="100" cy="${T-14}" rx="20" ry="9" fill="#fffaf0" stroke="${O}" stroke-width="${SW}"/><ellipse cx="100" cy="${T-24}" rx="11" ry="7" fill="#fffaf0" stroke="${O}" stroke-width="${SW}"/><path d="M100,${T-31} l3,-8" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`,
   ];
-  if(!opt.sil)s+=decos[g.deco]||''; else if(g.deco)s+=decos[g.deco].replace(/fill="[^"]*"/g,'fill="#3a3340"');
+  const deco=(m.chain==='ministop'&&g.trait!=='cap'&&g.trait!=='hair')?6:g.deco;
+  if(!opt.sil)s+=decos[deco]||''; else if(deco)s+=decos[deco].replace(/fill="[^"]*"/g,'fill="#3a3340"');
   // 体
   s+=`<path d="${B.d}" fill="${opt.sil?'#3a3340':`url(#${id}g)`}" stroke="${O}" stroke-width="${SW}"/>`;
   if(!opt.sil){
@@ -463,7 +520,12 @@ function monSVG(m,opt={}){
     if(g.pattern===2)s+=`<ellipse cx="100" cy="160" rx="38" ry="30" fill="${lighten(c1,28)}"/>`;
     if(g.pattern===3)s+=`<rect x="0" y="150" width="200" height="8" fill="${c2}"/><rect x="0" y="158" width="200" height="8" fill="${c3}"/>`;
     if(g.pattern===4)s+=`<path d="M40,${T+30} Q100,${T+10} 160,${T+30} L160,${T+16} Q100,${T-4} 40,${T+16}Z" fill="${c2}"/>`;
+    if(m.chain==='seven')s+=`<rect x="0" y="146" width="200" height="7" fill="#F7931E"/><rect x="0" y="153" width="200" height="7" fill="#2BA84A"/><rect x="0" y="160" width="200" height="7" fill="#E8392F"/>`;
+    if(m.chain==='lawson')s+=`<path d="M100,140 C110,152 114,158 114,163 a14,14 0 0,1 -28,0 C86,158 90,152 100,140Z" fill="#fff" stroke="${O}" stroke-width="2.5"/>`;
+    if(m.chain==='nora')s+=`<rect x="112" y="138" width="26" height="20" fill="#c9a26b" stroke="${O}" stroke-width="2" transform="rotate(-8 125 148)"/><path d="M114,142 l4,0 M120,156 l4,0 M132,141 l4,0" stroke="${O}" stroke-width="1.5" transform="rotate(-8 125 148)"/>`;
     s+=`<ellipse cx="78" cy="80" rx="14" ry="8" fill="#fff" opacity=".35" transform="rotate(-25 78 80)"/></g>`;
+    // マフラー(ミドリス族)
+    if(m.chain==='famima'){const ny=B.top+(g.body===0||g.body===2?78:72);s+=`<path d="M${100-B.w+6},${ny-6} Q100,${ny+10} ${100+B.w-6},${ny-6} L${100+B.w-4},${ny+6} Q100,${ny+22} ${100-B.w+4},${ny+6}Z" fill="#21A653" stroke="${O}" stroke-width="3"/><path d="M${100-B.w+8},${ny+1} Q100,${ny+16} ${100+B.w-8},${ny+1}" stroke="#2E7CC2" stroke-width="4" fill="none"/><path d="M${100+B.w-26},${ny+10} l6,26 l12,-4 l-4,-24Z" fill="#21A653" stroke="${O}" stroke-width="3"/>`}
     // 腕
     if(g.limb===1||g.limb===3){const ay=g.limb===3?120:132;s+=`<ellipse cx="${100-B.w-2}" cy="${ay}" rx="9" ry="15" fill="${c1}" stroke="${O}" stroke-width="${SW}" transform="rotate(${g.limb===3?-35:20} ${100-B.w-2} ${ay})"/><ellipse cx="${100+B.w+2}" cy="${ay}" rx="9" ry="15" fill="${c1}" stroke="${O}" stroke-width="${SW}" transform="rotate(${g.limb===3?35:-20} ${100+B.w+2} ${ay})"/>`}
     // 顔
@@ -494,6 +556,7 @@ function monSVG(m,opt={}){
     ];
     s+=M[g.mouth];
     if(g.trait==='tooth')s+=`<rect x="96" y="${my+1}" width="8" height="8" fill="#fff" stroke="${O}" stroke-width="2"/>`;
+    if(m.chain==='jimoto'&&g.trait!=='cap'&&g.trait!=='band'){const hy=T+(g.body===3||g.body===4?30:18);s+=`<path d="M${100-B.w+4},${hy+4} Q100,${hy-6} ${100+B.w-4},${hy+4} L${100+B.w-4},${hy+13} Q100,${hy+3} ${100-B.w+4},${hy+13}Z" fill="#fff" stroke="${O}" stroke-width="3"/><circle cx="100" cy="${hy+4}" r="4" fill="#e8392f"/><path d="M${100+B.w-6},${hy+8} l18,-8 l-4,14Z" fill="#fff" stroke="${O}" stroke-width="2.5"/>`}
     // 特徴
     if(g.trait==='scar')s+=`<path d="M${100+ex+6},${ey+14} l14,10 M${100+ex+16},${ey+12} l-6,14" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
     if(g.trait==='band')s+=`<g transform="rotate(-18 100 ${T+22})"><rect x="84" y="${T+16}" width="32" height="12" rx="5" fill="#f2c9a0" stroke="${O}" stroke-width="2.5"/><circle cx="96" cy="${T+22}" r="1.5" fill="${O}"/><circle cx="104" cy="${T+22}" r="1.5" fill="${O}"/></g>`;
@@ -508,22 +571,26 @@ function monSVG(m,opt={}){
 }
 
 /* ---------- 卵 ---------- */
-function eggSVG(chain,crack){
+function eggSVG(chain,crack,rare=0){
   const C=CHAINS[chain];const cols=C.cols||['#ff6f61','#ffc23d','#3cc7a0'];
   let s=`<svg viewBox="0 0 220 260"><defs><clipPath id="ec"><path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z"/></clipPath></defs>`+
   `<ellipse cx="110" cy="252" rx="80" ry="8" fill="rgba(0,0,0,.18)"/>`+
   `<path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z" fill="#fffaf2" stroke="#2a2230" stroke-width="5"/>`+
   `<g clip-path="url(#ec)"><rect x="0" y="150" width="220" height="14" fill="${cols[0]}"/><rect x="0" y="164" width="220" height="14" fill="${cols[1]}"/><rect x="0" y="178" width="220" height="14" fill="${cols[2]==='#FFFFFF'?cols[0]:cols[2]}"/>`+
   `<ellipse cx="80" cy="70" rx="20" ry="34" fill="#fff" opacity=".8" transform="rotate(20 80 70)"/></g>`;
-  if(crack>=1)s+=`<path d="M70,90 l14,12 l-8,14 l16,10" fill="none" stroke="#2a2230" stroke-width="4" stroke-linejoin="round"/>`;
-  if(crack>=2)s+=`<path d="M150,70 l-10,16 l14,10 l-12,18 l10,10" fill="none" stroke="#2a2230" stroke-width="4" stroke-linejoin="round"/>`;
-  if(crack>=3)s+=`<path d="M20,130 l30,-10 l14,14 l22,-16 l20,18 l24,-18 l22,16 l20,-12 l30,10" fill="none" stroke="#2a2230" stroke-width="5" stroke-linejoin="round"/>`;
+  const cc=rare>=2?'#e0a800':'#2a2230';
+  if(rare>=2&&crack>=1)s+=`<g fill="#ffe27a" stroke="#2a2230" stroke-width="1.5">${[[40,60],[180,90],[30,200],[190,210],[110,20]].map(([x,y])=>`<path d="M${x},${y-8} L${x+2},${y-2} L${x+8},${y} L${x+2},${y+2} L${x},${y+8} L${x-2},${y+2} L${x-8},${y} L${x-2},${y-2}Z"/>`).join('')}</g>`;
+  if(crack>=1)s+=`<path d="M70,90 l14,12 l-8,14 l16,10" fill="none" stroke="${cc}" stroke-width="4" stroke-linejoin="round"/>`;
+  if(crack>=2)s+=`<path d="M150,70 l-10,16 l14,10 l-12,18 l10,10" fill="none" stroke="${cc}" stroke-width="4" stroke-linejoin="round"/>`;
+  if(crack>=3)s+=`<path d="M20,130 l30,-10 l14,14 l22,-16 l20,18 l24,-18 l22,16 l20,-12 l30,10" fill="none" stroke="${cc}" stroke-width="5" stroke-linejoin="round"/>`;
   return s+'</svg>';
 }
 
 /* ---------- 音 ---------- */
 let AC=null;
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}return AC}
+['touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>ac(),{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)ac()});
 function tone(f,d,type='square',v=.08,when=0,slide=0){const a=ac();if(!a)return;const t=a.currentTime+when;const o=a.createOscillator(),g=a.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
@@ -536,7 +603,7 @@ const SE={
   crack:()=>{noise(.25,.25);tone(1200,.08,'square',.05)},
   pop:()=>{tone(523,.12,'square',.08);tone(659,.12,'square',.08,.1);tone(784,.12,'square',.08,.2);tone(1047,.35,'square',.08,.3)},
   rare:()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,.25,'triangle',.08,i*.09));tone(2093,.6,'sine',.06,.4)},
-  star:i=>tone(880+i*220,.15,'triangle',.08),
+  star:i=>tone([784,988,1175,1568][i]||1568,.22,'triangle',.09),
   hit:()=>{noise(.12,.2);tone(160,.12,'square',.08,0,.5)},
   sp:()=>{tone(300,.3,'sawtooth',.06,0,3);noise(.3,.12,.15)},
   heal:()=>{tone(660,.15,'sine',.08);tone(880,.2,'sine',.08,.12)},
@@ -544,6 +611,9 @@ const SE={
   cheer:()=>tone(900+Math.random()*200,.05,'square',.03),
   win:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.18,'square',.07,i*.13))},
   lose:()=>{[392,349,330,262].forEach((f,i)=>tone(f,.25,'triangle',.07,i*.2))},
+  born:(ch,rare)=>{const M={seven:[523,659,784,1047],lawson:[440,554,659,880],famima:[587,740,880,1175],ministop:[659,784,988,1319],jimoto:[392,494,587,784,988],nora:[349,440,523,698]}[ch]||[523,659,784,1047];
+    const tp={seven:'square',lawson:'triangle',famima:'square',ministop:'sine',jimoto:'sawtooth',nora:'triangle'}[ch]||'square';
+    M.forEach((f,i)=>tone(f,i===M.length-1?.4:.12,tp,.08,i*.1));if(rare>=2)SE.rare()},
   ok:()=>{tone(880,.08,'square',.05);tone(1320,.12,'square',.05,.08)},
   ng:()=>tone(180,.25,'square',.06),
 };
@@ -553,15 +623,20 @@ function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.to
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms*(window.FAST||1)));
+const sleepR=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function renderHome(){
   const mons=S.order.map(k=>S.mons[k]);
   $('cntMon').textContent=mons.length;
-  $('cntShop').textContent=mons.length;
+  $('cntShop').textContent=Object.keys(S.known||{}).filter(k=>!S.mons[k]).length;
   $('cntWin').textContent=S.wins||0;
   const last=mons[mons.length-1];
-  $('homeHero').innerHTML=last?monSVG(last):eggSVG('nora',0);
+  $('homeHero').innerHTML=last?monSVG(last):eggSVG('nora',0);$('homeHero').className='homehero'+(last?' idle':'');if(last)$('homeHero').style.setProperty('--bob',bobOf(last));
+  const lp=S.lastPos;let nx=null,nd=1e9;
+  if(lp)for(const [k,c] of Object.entries(S.known||{})){if(S.mons[k])continue;const d=distM(lp.lat,lp.lon,c.lat,c.lon);if(d<nd){nd=d;nx=c}}
+  $('nextShop').innerHTML=nx?`次はあの店: <b>${esc(nx.storeName)}</b>(${esc(nx.town)})まで 約${nd<1000?Math.round(nd)+'m':(nd/1000).toFixed(1)+'km'} <span class="sub">… 何が生まれるかは撮るまで分からない</span>`:'';
+  $('nextShop').style.display=nx?'':'none';
   $('ver').textContent='試作 '+VER+(DEBUG?'(テストモード)':'');
 }
 
@@ -579,10 +654,12 @@ function getPos(){
   });
 }
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-async function overpass(q){
-  let lastErr;
+async function overpass(q,onTry){
+  let lastErr;const deadline=Date.now()+28000;let n=0;
   for(let round=0;round<2;round++)for(const url of OVERPASS){
-    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
+    const left=deadline-Date.now();if(left<2500)throw lastErr||new Error('地図データが取れませんでした');
+    n++;onTry&&onTry(n);
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),Math.min(12000,left));
     try{const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
       clearTimeout(t);if(r.ok){const j=await r.json();if(j&&j.elements)return j}lastErr=new Error('HTTP '+r.status)}
     catch(e){clearTimeout(t);lastErr=e}
@@ -594,14 +671,14 @@ function townOf(places,lat,lon){
   let best=null,bd=1e9;for(const p of places){const d=distM(lat,lon,p.lat,p.lon);if(d<bd){bd=d;best=p}}
   if(!best)return'';return(best.tags['name:ja']||best.tags.name||'').replace(/[一二三四五六七八九十〇0-9０-９]+丁目$/,'').replace(/\s+/g,'');
 }
-async function lookAround(lat,lon,radius,placeR){
+async function lookAround(lat,lon,radius,placeR,onTry){
   if(window.MOCK_AROUND)return window.MOCK_AROUND(lat,lon,radius);
   const ck='konmon_osm_'+lat.toFixed(3)+'_'+lon.toFixed(3)+'_'+radius;
   try{const c=JSON.parse(sessionStorage.getItem(ck));if(c)return c}catch(e){}
   const q=`[out:json][timeout:25];nwr(around:${radius},${lat},${lon})["shop"="convenience"];out center tags;`+
     `node(around:${placeR},${lat},${lon})["place"~"^(suburb|quarter|neighbourhood|locality|village|town|hamlet|island)$"];out;`+
     `is_in(${lat},${lon})->.a;area.a["admin_level"~"^(7|8)$"];out tags;`;
-  const j=await overpass(q);
+  const j=await overpass(q,onTry);
   const stores=[],places=[];let ward='',city='';
   for(const e of j.elements){
     if(e.type==='area'){if(e.tags.admin_level==='8')ward=e.tags['name:ja']||e.tags.name;else city=e.tags['name:ja']||e.tags.name;continue}
@@ -615,16 +692,27 @@ async function lookAround(lat,lon,radius,placeR){
   return out;
 }
 
+function rememberKnown(a,pos){
+  S.known=S.known||{};let n=0;
+  for(const c of a.stores){const key='osm:'+c.id;if(S.mons[key])continue;
+    if(!S.known[key])n++;S.known[key]={chain:c.chain,storeName:storeLabel(c),town:townOf(a.places,c.lat,c.lon)||a.ward,ward:a.ward,lat:c.lat,lon:c.lon}}
+  if(pos)S.lastPos={lat:pos.lat,lon:pos.lon,at:Date.now()};
+  const ks=Object.keys(S.known);if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete S.known[k]);
+  save();return n;
+}
 /* ---------- 写真の看板チェック ---------- */
 async function loadImage(file){
   const url=URL.createObjectURL(file);
-  const img=new Image();img.src=url;await img.decode();return{img,url};
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('decode'));img.src=url});
+  return{img,url};
 }
 function analyze(img){
   const W=200,H=Math.round(img.naturalHeight/img.naturalWidth*W)||150;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0,W,H);
   const d=x.getImageData(0,0,W,H).data;const n=W*H;
   const cnt={o:0,r:0,g:0,b:0,y:0,vivid:0};let hx=0,hy=0,hs=0,sumS=0;
+  const skyEnd=Math.floor(H*.3)*W*4;
   for(let i=0;i<d.length;i+=4){
     const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),df=mx-mn;
     if(df<.12)continue;const s=df/mx,v=mx;let h=mx===r?((g-b)/df+6)%6:mx===g?(b-r)/df+2:(r-g)/df+4;h*=60;
@@ -632,7 +720,7 @@ function analyze(img){
     if(s>.55&&v>.5&&h>=16&&h<=40)cnt.o++;
     if(s>.55&&v>.4&&(h<=10||h>=345))cnt.r++;
     if(s>.5&&v>.28&&h>=128&&h<=172)cnt.g++;
-    if(s>.6&&v>.3&&h>=196&&h<=228)cnt.b++;
+    if(s>.6&&v>.3&&h>=196&&h<=228&&i>=skyEnd)cnt.b++;
     if(s>.55&&v>.55&&h>=44&&h<=62)cnt.y++;
     if(s>.35){const a=h*Math.PI/180;hx+=Math.cos(a)*s;hy+=Math.sin(a)*s;hs+=s}
     sumS+=s;
@@ -657,22 +745,31 @@ let posPromise=null;
 $('btnShoot').onclick=()=>{ac();posPromise=getPos();posPromise.catch(()=>{});$('fileIn').value='';$('fileIn').click()};
 $('fileIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;await judge(f)};
 
+function colorReport(f){const P=[['o','オレンジ','#F58220'],['g','緑','#1d9a4a'],['r','赤','#E8392F'],['b','青','#2C7CC9'],['y','黄','#F6C81A']];
+  const lv=v=>v>=.01?'たくさん':v>=.003?'少し':v>=.0008?'ちょっと':'なし';
+  return '<div class="sub" style="margin-top:6px">写真から見えた看板の色: '+P.map(([k,n,c])=>`<span style="color:${c};font-weight:700">●${n}</span>${lv(f[k])}${DEBUG?`(${(f[k]*100).toFixed(2)}%)`:''}`).join(' / ')+'</div>'}
 function setCheck(id,txt,cls){const e=$(id);e.textContent=txt;e.className=cls}
 async function judge(file){
   show('judge');
-  ['jLoc','jShop','jSign'].forEach(i=>setCheck(i,'しらべ中…','wait'));$('jMsg').textContent='';$('jPick').innerHTML='';$('jBtns').innerHTML='';
+  const my=++JT;const alive=()=>my===JT&&$('judge').classList.contains('on');
+  ['jLoc','jShop','jSign'].forEach(i=>setCheck(i,'しらべ中…','wait'));$('jMsg').textContent='';$('jPick').innerHTML='';
+  $('jBtns').innerHTML='<button class="btn ghost" data-go="home">やめる</button>';
   const hour=new Date().getHours();
-  let im;try{im=await loadImage(file)}catch(e){return fail('写真が読めませんでした')}
-  $('jPhoto').src=im.url;
+  let im;try{im=await loadImage(file)}catch(e){return fail('写真が読めませんでした',true)}
   const A=analyze(im.img);
   const photo=thumbOf(im.img);
+  URL.revokeObjectURL(im.url);im.img.src='';
+  $('jPhoto').src=photo;
   // 位置
-  let pos;try{pos=await (posPromise||getPos())}catch(e){setCheck('jLoc','とれない','ng');return fail(e.message)}
+  let pos;try{pos=await (posPromise||getPos()).catch(()=>getPos())}catch(e){setCheck('jLoc','とれない','ng');return fail(e.message,true)}
+  if(!alive())return;
   setCheck('jLoc',pos.acc>120?`あやしい(±${Math.round(pos.acc)}m)`:'OK','ok');
   // 近くの店
   let around;
-  try{around=await lookAround(pos.lat,pos.lon,Math.round(clamp((pos.acc||30)+50,70,160)),900)}
+  try{around=await lookAround(pos.lat,pos.lon,Math.round(clamp((pos.acc||30)+50,70,160)),900,n=>{if(n>1)setCheck('jShop',`予備のサーバーで再挑戦中 ${n}/6`,'wait')})}
   catch(e){setCheck('jShop','地図が混雑中','ng');return fail('地図データのサーバーが混んでいます。少し待ってからもう一度撮ってね。',true)}
+  if(!alive())return;
+  rememberKnown(around,pos);
   const skip=DEBUG&&$('dbgSkip').checked;
   const cands=around.stores;
   if(cands.length){
@@ -681,6 +778,7 @@ async function judge(file){
     let hit=null,best=null;
     for(const c of cands){const sc=signScore(c.chain,A.f);if(!best||sc.score>best.sc.score)best={c,sc};if((sc.pass||skip)&&!hit)hit={c,sc}}
     if(!hit){setCheck('jSign','見えない','ng');SE.ng();
+      setTimeout(()=>$('jMsg').insertAdjacentHTML('beforeend',colorReport(A.f)),0);
       return fail(`近くに ${storeLabel(cands[0])} があるけど、写真から看板が確認できなかった。看板を大きく写してもう一度。`,true)}
     setCheck('jSign','OK','ok');SE.ok();
     const c=hit.c;
@@ -690,9 +788,11 @@ async function judge(file){
   }
   // 地図に載っていない
   setCheck('jShop','地図にない','wait');
+  const near=S.order.map(k=>S.mons[k]).find(m=>m.unmapped&&m.lat!=null&&distM(pos.lat,pos.lon,m.lat,m.lon)<60);
+  if(near){setCheck('jSign','-','wait');return birth({key:near.key},photo)}
   const ranks=['seven','lawson','famima','ministop'].map(k=>({k,...signScore(k,A.f)})).sort((a,b)=>b.score-a.score);
   const ok=ranks.filter(r=>r.pass||skip);
-  if(!ok.length){setCheck('jSign','見えない','ng');SE.ng();return fail('近くにコンビニが見つからず、看板も確認できなかった。',true)}
+  if(!ok.length){setCheck('jSign','見えない','ng');SE.ng();fail('近くにコンビニが見つからず、看板も確認できなかった。',true);$('jMsg').insertAdjacentHTML('beforeend',colorReport(A.f));return}
   setCheck('jSign','それっぽい','ok');SE.ok();
   $('jMsg').innerHTML='<b>地図に載っていない店かも!</b> 見つけたらレア度が上がります。どの店?';
   $('jPick').innerHTML='<div class="chainpick">'+['seven','lawson','famima','ministop','jimoto','nora'].map(k=>
@@ -705,6 +805,7 @@ async function judge(file){
   });
 }
 function storeLabel(c){const t=c.tags;return(t['name:ja']||t.name||CHAINS[c.chain].label)+(t.branch?' '+t.branch:'')}
+let JT=0;
 function fail(msg,retry){
   $('jMsg').innerHTML='<span class="err">'+esc(msg)+'</span>';
   $('jBtns').innerHTML=(retry?'<button class="btn big" id="jRetry">もう一度撮る</button>':'')+'<button class="btn ghost" data-go="home">もどる</button>';
@@ -716,50 +817,76 @@ function thumbOf(img){const W=320,H=240;const cv=document.createElement('canvas'
   x.drawImage(img,sx,sy,sw,sh,0,0,W,H);return cv.toDataURL('image/jpeg',.7)}
 
 /* ---------- 誕生 ---------- */
+let birthing=false;
 async function birth(store,photo){
+  if(birthing)return;
   const existing=S.mons[store.key];
   if(existing){
-    show('detail');renderDetail(existing,{again:true,photo});return;
+    existing.visits=(existing.visits||1)+1;existing.lastVisit=Date.now();
+    const nowNight=(()=>{const h=new Date().getHours();return h>=22||h<5})();
+    let newForm='';if(nowNight&&!existing.night&&!existing.sawNight){existing.sawNight=true;newForm='夜の姿'}
+    save();show('detail');renderDetail(existing,{again:true,photo,newForm});return;
   }
-  const m=makeMonster(store);
-  m.photo=photo;m.caughtAt=Date.now();m.wins=0;m.losses=0;
-  await hatchShow(m);
-  S.mons[m.key]=m;S.order.push(m.key);save();
-  show('detail');renderDetail(m,{fresh:true});
+  birthing=true;
+  try{
+    window.FAST=1;
+    const m=makeMonster(store);
+    m.caughtAt=Date.now();m.wins=0;m.losses=0;m.visits=1;m.no=(S.nextNo=(S.nextNo||S.order.length)+1);
+    await hatchShow(m,photo);
+    if(!S.order.includes(m.key))S.order.push(m.key);
+    S.mons[m.key]=m;
+    if(S.known)delete S.known[m.key];
+    await savePhoto(m,photo);
+    if(!save()){alert('保存できませんでした。ブラウザの保存領域がいっぱいかもしれません。');}
+    show('detail');renderDetail(m,{fresh:true});
+  }finally{birthing=false}
 }
-function hatchShow(m){
+function hatchShow(m,photo){
   return new Promise(resolve=>{
-    const H=$('hatch'),E=$('egg'),msg=$('hatchMsg'),fl=$('flash'),rays=$('rays');
+    const H=$('hatch'),E=$('egg'),msg=$('hatchMsg'),fl=$('flash'),rays=$('rays'),HC=$('hatchCard'),PC=$('pchip');
     H.classList.toggle('night',m.night);H.classList.add('on');rays.style.opacity=0;rays.classList.toggle('gold',m.rare>=2);
-    let crack=0;E.innerHTML=eggSVG(m.chain,0);E.className='';msg.textContent='タップして割ろう!';
-    let busy=false,auto=null;
+    HC.classList.remove('show');HC.innerHTML='';PC.classList.remove('show');if(photo)PC.src=photo;
+    const need=m.rare>=3?5:m.rare>=2?4:3;
+    let crack=0;E.innerHTML=eggSVG(m.chain,0,m.rare);E.className='';E.style.display='';msg.textContent='タップして割ろう!';
+    let busy=false,auto=null,done=false;
     const tapEgg=async()=>{
-      if(busy)return;busy=true;clearTimeout(auto);crack++;
-      E.className='';void E.offsetWidth;E.className='shake'+Math.min(3,crack);SE.shake(crack);
-      E.innerHTML=eggSVG(m.chain,crack);
-      if(crack===1)msg.textContent=`${m.town}の気配…`;
+      if(busy||done)return;busy=true;clearTimeout(auto);crack++;ac();
+      const lv=Math.min(3,Math.ceil(crack/need*3));
+      E.className='';void E.offsetWidth;E.className='shake'+lv;SE.shake(lv);
+      E.innerHTML=eggSVG(m.chain,crack>=need?3:Math.min(2,lv),m.rare);
+      if(crack===1){msg.textContent=`${m.town}の気配…`;PC.classList.add('show')}
       if(crack===2)msg.textContent=m.rare>=2?'…なにか光ってる!':'もうすぐ!';
-      if(crack>=3){
-        H.removeEventListener('pointerdown',tapEgg);
-        await sleep(m.rare>=2?900:500);
+      if(crack===3&&need>3)msg.textContent=m.rare>=3?'すごい光だ!!':'まだ割れない…!';
+      if(crack===4&&need>4)msg.textContent='これは…!!';
+      if(crack>=need){
+        done=true;
+        await sleepR(m.rare>=2?1000:500);
         SE.crack();fl.style.transition='none';fl.style.opacity=1;
-        await sleep(60);
-        E.innerHTML=monSVG(m);E.className='pop';rays.style.opacity=1;msg.textContent='';
+        await sleepR(60);
+        E.innerHTML=monSVG(m,{sil:true});E.className='pop';msg.textContent='';PC.classList.remove('show');
+        fl.style.transition='opacity .3s';fl.style.opacity=0;
+        await sleepR(m.rare>=2?700:420);
+        fl.style.transition='none';fl.style.opacity=.9;await sleepR(40);
+        E.innerHTML=monSVG(m);E.className='idle';E.style.setProperty('--bob',bobOf(m));rays.style.opacity=1;
         fl.style.transition='opacity .6s';fl.style.opacity=0;
-        if(m.rare>=2)SE.rare();else SE.pop();
-        await sleep(900);
-        msg.textContent=`${m.name} が生まれた!`;
-        await sleep(1200);
-        H.classList.remove('on');resolve();return;
+        SE.born(m.chain,m.rare);
+        await sleepR(700);
+        HC.innerHTML=`<div class="sub" style="color:inherit">${esc(m.town)}生まれの ${esc(m.species)}</div><div class="hn">${esc(m.name)}</div><div class="hs" id="hcStars"></div>`+
+          `<div class="hl">「${esc(say(m,'start'))}」</div><button class="btn big" id="hcOk">仲間にする</button>`;
+        HC.classList.add('show');
+        for(let k=0;k<=m.rare;k++){await sleepR(k?420:200);$('hcStars').textContent='★'.repeat(k+1);SE.star(k)}
+        await new Promise(r=>{$('hcOk').onclick=r;if(window.AUTOTEST&&!Q.has('hold'))setTimeout(r,300)});
+        H.classList.remove('on');HC.classList.remove('show');resolve();return;
       }
-      await sleep(380);busy=false;
+      await sleepR(380);busy=false;
       auto=setTimeout(tapEgg,2500);
     };
-    H.addEventListener('pointerdown',tapEgg);
+    H.onpointerup=tapEgg;
     auto=setTimeout(tapEgg,2500);
     if(window.AUTOTEST)window.AUTOTAP=tapEgg;
   });
 }
+function bobOf(m){return{tanki:'.9s',nonki:'2.6s',medatsu:'1.2s',okubyo:'1s',majime:'1.6s',kimagure:'1.4s'}[m.pers]||'1.6s'}
 
 /* ---------- カード ---------- */
 function statMax(){return{hp:200,atk:110,def:110,spd:110}}
@@ -767,16 +894,18 @@ function cardHTML(m){
   const P=PERS[m.pers],K=SKILLS[m.skill],T=TRAITS.find(t=>t.k===m.g.trait),st=m.stats,mx=statMax();
   const bar=(lab,v,k)=>`<div class="bar"><span>${lab}</span><i><b style="width:${clamp(v/mx[k]*100,4,100)}%"></b></i><em>${v}</em></div>`;
   const born=new Date(m.caughtAt||Date.now());
-  return `<div class="card">${m.photo?`<img class="thumb" src="${m.photo}" alt="">`:''}
-    <div class="mon">${monSVG(m)}</div>
+  return `<div class="card">${(m.photo||m.hasPhoto)?`<img class="thumb" data-pk="${esc(m.key)}" style="display:none" alt="">`:''}
+    ${m.no?`<div class="sub" style="position:absolute;left:14px;top:12px;font-weight:700">No.${String(m.no).padStart(3,'0')}</div>`:''}
+    <div class="mon idle" style="--bob:${bobOf(m)}">${monSVG(m)}</div>
     <div class="born reveal">${esc(m.ward&&m.ward!==m.town?m.ward+' ':'')}${esc(m.town)} 生まれ${m.night?'(夜の姿)':''}</div>
     <div class="mname reveal">${esc(m.name)}</div>
     <div class="stars reveal">${'★'.repeat(m.rare+1)}${'☆'.repeat(3-m.rare)}</div>
-    <div class="tags reveal"><span class="tag">${m.species}</span><span class="tag">${CHAINS[m.chain].label}</span>${m.unmapped?'<span class="tag">地図にない店の発見者</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}</div>
+    <div class="tags reveal"><span class="tag">${m.species}</span><span class="tag">${CHAINS[m.chain].label}</span>${m.sawNight?'<span class="tag">夜の姿も見た</span>':''}${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?'<span class="tag">地図にない店の発見者</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}</div>
     <dl class="info">
       <div class="reveal"><dt>性格</dt><dd>${P.n} <span class="sub">… ${P.d}</span></dd></div>
       <div class="reveal"><dt>ひとつだけの特徴</dt><dd>${T.n}${m.g.trait==='nobori'?`(${m.g.nobori})`:''}</dd></div>
-      <div class="reveal"><dt>必殺技</dt><dd>${K.n} <span class="sub">… ${K.d}</span></dd></div>
+      <div class="reveal"><dt>必殺技</dt><dd>${K.n} <span class="sub">… ${K.d}${m.skillWhy?`(${esc(m.skillWhy)})`:''}</span></dd></div>
+      <div class="reveal"><dt>作戦のくせ</dt><dd>${PERS_TAC[m.pers]?`「${TACS[PERS_TAC[m.pers]].n}」派`:'気分しだい'}</dd></div>
       <div class="reveal"><dt>好き・苦手</dt><dd>${LIKE_N[m.likeTime]}に戦うと元気 / ${CHAINS[m.rival].sp}が苦手</dd></div>
       <div class="reveal"><dt>口ぐせ</dt><dd>「${esc(say(m,'start'))}」</dd></div>
     </dl>
@@ -785,14 +914,15 @@ function cardHTML(m){
   </div>`;
 }
 async function renderDetail(m,opt={}){
-  $('detailCard').innerHTML=(opt.again?`<div class="notice">この店の子はもう仲間にいます。同じ店からは、いつも同じ子が生まれます。</div>`:'')+cardHTML(m);
+  $('detailCard').innerHTML=(opt.again?`<div class="notice">この店の子はもう仲間にいます(${m.visits||2}回目の来店)。同じ店からは、いつも同じ子が生まれます。${opt.newForm?`<br><b>${opt.newForm}を見た!</b> 図鑑に印がつきました。`:''}</div>`:'')+cardHTML(m);
+  fillPhotos($('detailCard'));
   $('detailBtns').innerHTML=`<button class="btn big" id="dFight">この子で戦う</button>`+
     (opt.again&&opt.photo?`<button class="btn ghost" id="dPhoto">図鑑の写真をいまの写真にする</button>`:'')+
     `<div class="row"><button class="btn mint" data-go="dex">図鑑</button><button class="btn ghost" data-go="home">ホーム</button></div>`;
   $('dFight').onclick=()=>openPrep(m.key);
-  if($('dPhoto'))$('dPhoto').onclick=()=>{m.photo=opt.photo;save();toast('写真を入れかえました');renderDetail(m)};
+  if($('dPhoto'))$('dPhoto').onclick=async()=>{await savePhoto(m,opt.photo);save();toast('写真を入れかえました');renderDetail(m)};
   const rs=[...document.querySelectorAll('#detailCard .reveal')];
-  if(opt.fresh){for(let i=0;i<rs.length;i++){await sleep(i===2?500:260);rs[i].classList.add('show');if(i===2)for(let k=0;k<=m.rare;k++){SE.star(k)}}}
+  if(opt.fresh){for(let i=0;i<rs.length;i++){await sleepR(i<4?120:160);rs[i].classList.add('show')}}
   else rs.forEach(e=>e.classList.add('show'));
 }
 
@@ -805,15 +935,24 @@ function renderDex(){
   const fs=[['all','ぜんぶ '+mons.length],['area','地域別']].concat(chains.map(k=>[k,CHAINS[k].sp+' '+mons.filter(m=>m.chain===k).length]));
   $('dexFilters').innerHTML=fs.map(([k,l])=>`<button class="chip ${dexFilter===k?'on':''}" data-f="${k}">${l}</button>`).join('');
   $('dexFilters').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{dexFilter=b.dataset.f;renderDex()});
-  if(!mons.length){$('dexBody').innerHTML='<div class="notice">まだ仲間がいません。コンビニを撮りに行こう。</div>';return}
-  const cell=m=>`<div class="cell" data-k="${esc(m.key)}">${monSVG(m)}<div class="n">${esc(m.name)}</div><div class="t">${esc(m.town)}</div><div class="s">${'★'.repeat(m.rare+1)}</div></div>`;
+  if(!mons.length&&!Object.keys(S.known||{}).length){$('dexBody').innerHTML='<div class="notice">まだ仲間がいません。コンビニを撮りに行こう。</div>';return}
+  const cell=m=>`<div class="cell" data-k="${esc(m.key)}">${monSVG(m)}<div class="n">${m.no?`<span class="sub">${String(m.no).padStart(3,'0')}</span> `:''}${esc(m.name)}</div><div class="t">${esc(m.town)}</div><div class="s">${'★'.repeat(m.rare+1)}</div></div>`;
+  const known=Object.entries(S.known||{}).filter(([k])=>!S.mons[k]);
+  const lp=S.lastPos;
+  const ucell=([k,c])=>{const sh=makeMonster({key:k,chain:c.chain,town:c.town,ward:c.ward,tags:{},hour:12});sh.night=false;
+    const d=lp?distM(lp.lat,lp.lon,c.lat,c.lon):null;
+    return`<div class="cell unk">${monSVG(sh,{sil:true,noBg:1})}<div class="n">???</div><div class="t">${esc(c.storeName)}</div><div class="t">${esc(c.town)}${d!=null?' ・ '+(d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km'):''}</div></div>`};
   let html='';
   if(dexFilter==='area'){
-    const by={};mons.forEach(m=>{const a=m.ward||'どこか';(by[a]=by[a]||[]).push(m)});
-    for(const a of Object.keys(by))html+=`<div class="sectionT">${esc(a)}(${by[a].length})</div><div class="grid">${by[a].map(cell).join('')}</div>`;
+    const by={};mons.forEach(m=>{const a=m.ward||'どこか';(by[a]=by[a]||{c:[],u:[]}).c.push(m)});
+    known.forEach(e=>{const a=e[1].ward||'どこか';(by[a]=by[a]||{c:[],u:[]}).u.push(e)});
+    for(const a of Object.keys(by)){const t=by[a].c.length+by[a].u.length;
+      html+=`<div class="sectionT">${esc(a)} ${by[a].c.length} / ${t}店${by[a].c.length&&by[a].c.length===t?' コンプ!':''}</div><div class="grid">${by[a].c.map(cell).join('')}${by[a].u.map(ucell).join('')}</div>`}
   }else{
     const list=dexFilter==='all'?mons:mons.filter(m=>m.chain===dexFilter);
+    const ul=(dexFilter==='all'?known:known.filter(e=>e[1].chain===dexFilter)).sort((x,y)=>lp?distM(lp.lat,lp.lon,x[1].lat,x[1].lon)-distM(lp.lat,lp.lon,y[1].lat,y[1].lon):0);
     html=list.length?`<div class="grid">${list.slice().reverse().map(cell).join('')}</div>`:'<div class="notice">この種族はまだいません。</div>';
+    if(ul.length)html+=`<div class="sectionT">近所でまだ見つけていない店(${ul.length})</div><div class="grid">${ul.slice(0,30).map(ucell).join('')}</div>`;
   }
   $('dexBody').innerHTML=html;
   $('dexBody').querySelectorAll('[data-k]').forEach(c=>c.onclick=()=>{show('detail');renderDetail(S.mons[c.dataset.k])});
@@ -821,7 +960,8 @@ function renderDex(){
 
 /* ---------- 戦う準備 ---------- */
 let prep={mine:null,foe:null,tab:'near',tac:'bal',foes:{near:null,mate:null,walk:null}};
-const TACS={atk:{n:'ガンガン',d:'攻めまくる'},bal:{n:'バランス',d:'いつもどおり'},def:{n:'しぶとく',d:'守って耐える'}};
+const TACS={atk:{n:'ガンガン',d:'バランスに強い'},bal:{n:'バランス',d:'しぶとくに強い'},def:{n:'しぶとく',d:'ガンガンに強い'}};
+function tacHint(m){const t=PERS_TAC[m.pers];return t?`${PERS[m.pers].n} → たぶん「${TACS[t].n}」で来る`:`${PERS[m.pers].n} → 作戦が読めない`}
 $('btnFight').onclick=()=>openPrep();
 function openPrep(key){
   if(!S.order.length){toast('まずはコンビニを撮って仲間を作ろう');return}
@@ -840,7 +980,7 @@ function renderPrep(){
   if(prep.tab==='walk'){list=walkers()}
   $('foeList').innerHTML=(note?`<div class="notice">${esc(note)}</div>`:'')+(list&&list.length?list.map((m,i)=>{
     const unknown=prep.tab==='near';
-    return`<div class="foe ${prep.foe&&prep.foe.key===m.key?'on':''}" data-i="${i}">${monSVG(m,{sil:unknown&&!m.seen,noBg:1})}<div><b>${unknown&&!m.seen?'???':esc(m.name)}</b> <span class="sub">${m.species}</span><div class="d">${esc(m.town)}${m.dist!=null?` ・ ${esc(m.storeName)} ・ ${m.dist<1000?Math.round(m.dist)+'m':(m.dist/1000).toFixed(1)+'km'}`:''}</div></div></div>`}).join(''):'');
+    return`<div class="foe ${prep.foe&&prep.foe.key===m.key?'on':''}" data-i="${i}">${monSVG(m,{sil:unknown&&!m.seen,noBg:1})}<div><b>${unknown&&!m.seen?'???':esc(m.name)}</b> <span class="sub">${m.species}</span><div class="d">${esc(m.town)}${m.dist!=null?` ・ ${esc(m.storeName)} ・ ${m.dist<1000?Math.round(m.dist)+'m':(m.dist/1000).toFixed(1)+'km'}`:''}</div><div class="d hint">${unknown&&!m.seen?'性格は戦うまで分からない':esc(tacHint(m))}</div></div></div>`}).join(''):'');
   $('foeList').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{prep.foe=list[+e.dataset.i];renderPrep()});
   $('tactics').innerHTML=Object.entries(TACS).map(([k,t])=>`<button class="tac ${prep.tac===k?'on':''}" data-c="${k}">${t.n}<small>${t.d}</small></button>`).join('');
   $('tactics').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{prep.tac=b.dataset.c;renderPrep()});
@@ -852,6 +992,7 @@ async function loadNearFoes(){
   try{
     const pos=await getPos();
     const a=await lookAround(pos.lat,pos.lon,1500,2500);
+    rememberKnown(a,pos);
     const list=[];
     for(const c of a.stores){
       const key='osm:'+c.id;if(S.mons[key])continue;
@@ -872,119 +1013,179 @@ function walkers(){
 }
 $('btnStart').onclick=()=>{if(!prep.foe){toast('相手を選んでね');return}startBattle(S.mons[prep.mine],prep.foe,prep.tac)};
 
-/* ---------- バトル ---------- */
-let B=null;
+/* ---------- バトル(計算だけ。画面に触らない) ---------- */
+/*ENGINE_START*/
 function fighter(m,side){return{m,side,hp:m.stats.hp,max:m.stats.hp,atk:m.stats.atk,def:m.stats.def,spd:m.stats.spd,
-  guard:0,stun:0,charge:1,cd:PERS[m.pers]&&m.pers==='medatsu'?1:2,lastSkill:null}}
-async function startBattle(me,foe,tac){
-  ac();window.FAST=1;
-  B={L:fighter(me,'L'),R:fighter(foe,'R'),tac,foeTac:pick(Math.random,['atk','bal','def']),gauge:0,over:false,turn:0,cheerReady:false};
-  show('battle');
-  $('arena').classList.toggle('night',nowTimeKey()==='night');
-  $('fL').innerHTML=monSVG(me,{noBg:1});$('fR').innerHTML=monSVG(foe,{noBg:1,day:true});
-  $('nmL').textContent=me.name;$('nmR').textContent=foe.name;
-  $('log').innerHTML='';$('cheerBox').style.display='';$('resultBox').style.display='none';$('gauge').style.width='0';
-  updHP();
-  log(`${foe.town}の ${foe.name} があらわれた!`);
-  await speak('L',say(me,'start'));await speak('R',say(foe,'start'));
-  while(!B.over){
-    B.turn++;
-    const order=[B.L,B.R].sort((a,b)=>(b.spd*(0.85+Math.random()*.3))-(a.spd*(0.85+Math.random()*.3)));
-    for(const f of order){if(B.over)break;const t=f===B.L?B.R:B.L;await act(f,t);await sleep(380)}
-    if(B.turn>30&&!B.over){const w=B.L.hp/B.L.max>=B.R.hp/B.R.max?B.L:B.R;log('時間切れ!残りの体力で判定');await sleep(700);end(w);}
-  }
-}
-function log(t){const L=$('log');const d=document.createElement('div');d.textContent=t;L.appendChild(d);while(L.children.length>3)L.removeChild(L.firstChild)}
-async function speak(side,t){const e=$('sp'+side);e.textContent=t;e.classList.add('show');await sleep(900);e.classList.remove('show')}
-function updHP(){for(const s of['L','R']){const f=B[s];const p=clamp(f.hp/f.max*100,0,100);const i=$('hb'+s);i.style.width=p+'%';i.classList.toggle('low',p<30);$('hv'+s).textContent=`${Math.max(0,Math.round(f.hp))} / ${f.max}`}}
-function popDmg(side,txt,col){const fe=$('f'+side);const d=document.createElement('div');d.className='dmg';d.textContent=txt;if(col)d.style.color=col;
-  d.style.left=(fe.offsetLeft+50+Math.random()*30)+'px';d.style.top=(fe.offsetTop+10)+'px';$('arena').appendChild(d);setTimeout(()=>d.remove(),850)}
-function mood(f){let k=1;if(f.m.likeTime===nowTimeKey())k*=1.1;return k}
-function chooseAction(f){
-  const tac=f.side==='L'?B.tac:B.foeTac;const p=f.m.pers;
+  guard:0,stun:0,charge:1,cd:m.pers==='medatsu'?1:2,lastSkill:null}}
+function newBattle(me,foe,tac,foeTac,timeKey,rnd){return{L:fighter(me,'L'),R:fighter(foe,'R'),tac,foeTac,timeKey,rnd:rnd||Math.random,
+  turn:0,over:false,winner:null,cheerReady:false,gauge:0}}
+function turnOrder(B){const r=B.rnd;const a=B.L.spd*(.85+r()*.3),b=B.R.spd*(.85+r()*.3);return a>=b?[B.L,B.R]:[B.R,B.L]}
+function mood(B,f){return f.m.likeTime===B.timeKey?1.1:1}
+function chooseAction(B,f){
+  const r=B.rnd,tac=f.side==='L'?B.tac:B.foeTac,p=f.m.pers;
   if(f.side==='L'&&B.cheerReady)return'cheer';
-  const W={atk:{atk:.78,guard:.06},bal:{atk:.66,guard:.18},def:{atk:.5,guard:.32}}[tac];
+  const W={atk:{guard:.06},bal:{guard:.18},def:{guard:.32}}[tac];
   const sk=SKILLS[f.m.skill];
   if(f.cd<=0){
-    if(sk.t==='heal'&&f.hp/f.max>.6){}else if(sk.t==='guard'&&f.guard>0){}else{
-      const want=p==='medatsu'?.95:p==='kimagure'?.5:tac==='atk'?.8:.65;if(Math.random()<want)return'skill'}
+    const useless=(sk.t==='heal'&&f.hp/f.max>.6)||(sk.t==='guard'&&f.guard>0);
+    if(!useless){const want=p==='medatsu'?.95:p==='kimagure'?.5:tac==='atk'?.8:.65;if(r()<want)return'skill'}
   }
-  if(p==='kimagure'){const r=Math.random();return r<.6?'atk':r<.8?'guard':'atk'}
+  if(p==='kimagure')return r()<.2?'guard':'atk';
   let ga=W.guard;if(p==='tanki')ga*=.3;if(p==='okubyo')ga*=1.6;
-  return Math.random()<ga?'guard':'atk';
+  if(tac==='def'&&f.hp/f.max<.35)ga*=1.5;
+  return r()<ga?'guard':'atk';
 }
-function dmgCalc(f,t,pow,o={}){
-  let d=f.atk*pow*(100/(100+t.def*1.6))*1.15;
-  const p=f.m.pers;
-  d*=p==='majime'?(0.97+Math.random()*.06):(0.85+Math.random()*.3);
-  if(p==='tanki')d*=1.2; if(p==='okubyo')d*=.9;
-  d*=mood(f);
+function dmgCalc(B,f,t,pow,o={}){
+  const r=B.rnd,p=f.m.pers;
+  let d=f.atk*pow*(100/(100+t.def*1.6))*DMG_K;
+  d*=p==='majime'?(0.97+r()*.06):(0.85+r()*.3);
+  if(p==='tanki')d*=1.1; if(p==='okubyo')d*=.97; if(p==='majime')d*=1.1;
+  if(t.m.pers==='nonki')d*=.88;
+  d*=mood(B,f);
   if(f.m.rival===t.m.chain)d*=.9;
   d*=f.charge;
-  let crit=false;const cr=o.crit??(p==='kimagure'?.15:p==='majime'?0:.08);
-  if(Math.random()<cr){d*=1.5;crit=true}
-  if(t.guard>0)d*=.5;
+  d*=tacVs(B,f);
+  let crit=false;const cr=o.crit??(p==='kimagure'?.2:p==='majime'?0:.08);
+  if(r()<cr){d*=1.5;crit=true}
+  if(t.guard>0)d*=t.guardK||.5;
   return{d:Math.max(1,Math.round(d)),crit};
 }
-async function hitAnim(f,t){const fe=$('f'+f.side),te=$('f'+t.side);fe.classList.add('lunge'+f.side);await sleep(150);fe.classList.remove('lunge'+f.side);
-  te.classList.remove('hit'+t.side);void te.offsetWidth;te.classList.add('hit'+t.side)}
-function missCheck(f,t,acc=1){let a=acc;if(f.m.pers==='tanki')a*=.88;if(t.m.pers==='okubyo')a*=.8;return Math.random()>a}
-async function act(f,t){
-  const n=f.m.name;
+const DMG_K=0.72;
+// 作戦の三すくみ: ガンガン→バランスに強い / バランス→しぶとくに強い / しぶとく→ガンガンに強い(カウンター)
+const TAC_WIN={atk:'bal',bal:'def',def:'atk'};
+function tacOf(B,f){return f.side==='L'?B.tac:B.foeTac}
+function tacVs(B,f){const a=tacOf(B,f),b=tacOf(B,f.side==='L'?B.R:B.L);return TAC_WIN[a]===b?TAC_EDGE:TAC_WIN[b]===a?1/TAC_EDGE:1}
+const TAC_EDGE=1.07, COUNTER_P=0.8;
+const PERS_TAC={tanki:'atk',medatsu:'atk',majime:'bal',kimagure:null,nonki:'def',okubyo:'def'};
+function foeTacFor(m,r){return PERS_TAC[m.pers]||pick(r||Math.random,['atk','bal','def'])}
+function missCheck(B,f,t,acc=1){let a=acc;if(f.m.pers==='tanki')a*=.9;if(f.m.pers==='majime')a=Math.min(1,a*1.06);if(t.m.pers==='okubyo')a*=.8;return B.rnd()>a}
+function actStep(B,f,t){
+  const ev=[],r=B.rnd,n=f.m.name;
+  const L=x=>ev.push({k:'log',t:x}),W=ms=>ev.push({k:'wait',ms}),hp=()=>[B.L.hp,B.R.hp];
   if(f.guard>0)f.guard--;
-  if(f.stun>0){f.stun--;log(`${n} はぼーっとしている…`);await sleep(700);return}
-  if(f.m.pers==='nonki'&&Math.random()<.12){const h=Math.round(f.max*.08);f.hp=Math.min(f.max,f.hp+h);updHP();log(`${n} はぼーっとしている…(体力が${h}もどった)`);SE.heal();await sleep(800);return}
-  let a=chooseAction(f);
+  if(f.stun>0){f.stun--;L(`${n} はぼーっとしている…`);W(700);return ev}
+  if(f.m.pers==='nonki'&&r()<.12){const h=Math.round(f.max*.15);f.hp=Math.min(f.max,f.hp+h);
+    ev.push({k:'heal',side:f.side,v:h,hp:hp()});L(`${n} はぼーっとしている…(体力が${h}もどった)`);W(800);return ev}
+  const a=chooseAction(B,f);
   f.cd--;
-  if(a==='guard'){f.guard=1;log(`${n} は身を守っている`);await sleep(650);return}
+  if(a==='guard'){f.guard=1;f.guardK=.5;L(`${n} は身を守っている`);W(650);return ev}
   if(a==='atk'){
-    log(`${n} の ${f.m.normal}!`);
-    if(Math.random()<.25)speak(f.side,say(f.m,'atk'));
-    await hitAnim(f,t);
-    if(missCheck(f,t)){SE.miss();popDmg(t.side,'ミス','#fff');log(t.m.pers==='okubyo'?`${t.m.name} はさっとよけた!`:'はずれた!');await sleep(600);return}
-    const{d,crit}=dmgCalc(f,t,1);f.charge=1;t.hp-=d;SE.hit();popDmg(t.side,d);updHP();
-    if(crit)log('会心の一撃!');
-    if(Math.random()<.2&&t.hp>0)speak(t.side,say(t.m,'hit'));
-    await sleep(650);return checkEnd(f,t);
+    L(`${n} の ${f.m.normal}!`);
+    if(r()<.25)ev.push({k:'say',side:f.side,t:say(f.m,'atk')});
+    ev.push({k:'lunge',side:f.side});
+    if(missCheck(B,f,t)){ev.push({k:'miss',side:t.side});L(t.m.pers==='okubyo'?`${t.m.name} はさっとよけた!`:'はずれた!');W(600);return ev}
+    const{d,crit}=dmgCalc(B,f,t,1);f.charge=1;t.hp-=d;ev.push({k:'dmg',side:t.side,v:d,crit,hp:hp()});
+    if(crit)L('会心の一撃!');
+    if(t.guard>0&&tacOf(B,t)==='def'&&tacOf(B,f)==='atk'&&t.hp>0){W(350);L(`${t.m.name} のカウンター!`);ev.push({k:'lunge',side:t.side});
+      const c=dmgCalc(B,t,f,COUNTER_P,{crit:0}).d;f.hp-=c;ev.push({k:'dmg',side:f.side,v:c,hp:hp()});W(500);checkEnd(B,t,f);if(B.over)return ev}
+    if(r()<.2&&t.hp>0)ev.push({k:'say',side:t.side,t:say(t.m,'hit')});
+    W(650);checkEnd(B,f,t);return ev;
   }
-  // 必殺技
-  const cheer=a==='cheer';if(cheer){B.cheerReady=false;B.gauge=0;$('gauge').style.width='0'}
+  const cheer=a==='cheer';if(cheer){B.cheerReady=false;ev.push({k:'cheerUsed'})}
   let K=SKILLS[f.m.skill];
   if(K.t==='copy'){if(t.lastSkill&&t.lastSkill!=='copy')K={...SKILLS[t.lastSkill],n:'コピー機('+SKILLS[t.lastSkill].n+')'};else K={...K,t:'dmg'}}
   f.lastSkill=f.m.skill;f.cd=f.m.pers==='medatsu'?2:3;
-  const boost=(cheer?1.5:1)*(f.m.pers==='medatsu'?1.15:1);
-  if(cheer)log('応援が届いた!');
-  log(`${n} の ${K.n}!`);SE.sp();
-  await speak(f.side,say(f.m,'sp'));
-  const fe=$('f'+f.side);
+  const boost=(cheer?1.5:1)*(f.m.pers==='medatsu'?1.03:1);
+  if(cheer)L('応援が届いた!');
+  L(`${n} の ${K.n}!`);ev.push({k:'se',n:'sp'});ev.push({k:'cutin',t:K.n,cheer});ev.push({k:'say',side:f.side,t:say(f.m,'sp'),wait:true,big:true});
+  if(cheer&&(K.t==='heal'||K.t==='guard')){ev.push({k:'lunge',side:f.side});const{d}=dmgCalc(B,f,t,1.2,{crit:0});t.hp-=d;ev.push({k:'dmg',side:t.side,v:d,hp:hp(),sp:true});L('応援パワーで追い打ち!');W(400);checkEnd(B,f,t);if(B.over)return ev}
   switch(K.t){
-    case'heal':{const h=Math.round(f.max*K.p*boost);f.hp=Math.min(f.max,f.hp+h);updHP();SE.heal();popDmg(f.side,'+'+h,'#7dff9a');log(`体力が ${h} もどった`);await sleep(700);return}
-    case'guard':{f.guard=3;log(`${n} はレジ袋にくるまった(しばらくダメージ半分)`);await sleep(700);return}
-    case'charge':{f.charge=2*boost;log(`${n} は力をためている(次の攻撃が2倍)`);await sleep(700);return}
+    case'heal':{const h=Math.round(f.max*K.p*boost);f.hp=Math.min(f.max,f.hp+h);ev.push({k:'heal',side:f.side,v:h,hp:hp()});L(`体力が ${h} もどった`);W(700);return ev}
+    case'guard':{f.guard=3;f.guardK=.42;const h=Math.round(f.max*.06);f.hp=Math.min(f.max,f.hp+h);ev.push({k:'heal',side:f.side,v:h,hp:hp()});L(`${n} はレジ袋にくるまった(しばらくダメージが3分の1)`);W(700);return ev}
   }
   const hits=K.t==='multi'?(K.hits||3):1;
   for(let i=0;i<hits;i++){
-    await hitAnim(f,t);
-    if(missCheck(f,t,K.acc||1)){SE.miss();popDmg(t.side,'ミス','#fff');await sleep(300);continue}
-    let pow=K.p*boost;if(K.nightBonus&&nowTimeKey()==='night')pow*=K.nightBonus;
-    const{d,crit}=dmgCalc(f,t,pow,{crit:K.crit});t.hp-=d;SE.hit();popDmg(t.side,d,crit?'#ffd84a':null);updHP();if(crit)log('会心の一撃!');
-    if(K.t==='drain'){const h=Math.round(d*.6);f.hp=Math.min(f.max,f.hp+h);updHP();log(`${n} は体力を ${h} 引き出した`)}
-    await sleep(hits>1?260:500);
+    ev.push({k:'lunge',side:f.side});
+    if(missCheck(B,f,t,K.acc||1)){ev.push({k:'miss',side:t.side});W(300);continue}
+    let pow=K.p*boost;if(K.nightBonus&&B.timeKey==='night')pow*=K.nightBonus;
+    const{d,crit}=dmgCalc(B,f,t,pow,{crit:K.crit});t.hp-=d;ev.push({k:'dmg',side:t.side,v:d,crit,hp:hp(),sp:true});if(crit)L('会心の一撃!');
+    if(K.t==='drain'){const h=Math.round(d*.6);f.hp=Math.min(f.max,f.hp+h);ev.push({k:'heal',side:f.side,v:h,hp:hp(),quiet:true});L(`${n} は体力を ${h} 引き出した`)}
+    W(hits>1?260:500);
     if(t.hp<=0)break;
   }
-  f.charge=1;
+  f.charge=K.t==='charge'?2*boost:1;
+  if(K.t==='charge'&&t.hp>0)L(`${n} はポイントをためた(次の攻撃が2倍)`);
   if(t.hp>0){
-    if(K.t==='debuff'){t.def=Math.round(t.def*.75);log(`${t.m.name} の守りが下がった`)}
-    if(K.t==='slow'){t.spd=Math.round(t.spd*.7);log(`${t.m.name} の動きがにぶくなった`)}
-    if(K.t==='stun'){t.stun=1;log(`${t.m.name} はチャイムに気を取られた`)}
+    if(K.t==='debuff'){t.def=Math.round(t.def*.55);L(`${t.m.name} の守りが下がった`)}
+    if(K.t==='slow'){t.spd=Math.round(t.spd*.6);L(`${t.m.name} の動きがにぶくなった`)}
+    if(K.t==='stun'){t.stun=1;L(`${t.m.name} はチャイムに気を取られた`)}
   }
-  await sleep(500);
-  return checkEnd(f,t);
+  W(500);checkEnd(B,f,t);return ev;
 }
-async function checkEnd(f,t){if(t.hp<=0&&!B.over)await end(f)}
+function checkEnd(B,f,t){if(t.hp<=0&&!B.over){B.over=true;B.winner=f}}
+function timeUp(B){if(B.over)return;B.over=true;B.winner=B.L.hp/B.L.max>=B.R.hp/B.R.max?B.L:B.R}
+const MAX_TURN=30;
+// 自動対戦(バランス調べ用。応援なし)
+function simulate(me,foe,tac,foeTac,timeKey,rnd){
+  const B=newBattle(me,foe,tac,foeTac,timeKey,rnd);
+  while(!B.over){B.turn++;for(const f of turnOrder(B)){if(B.over)break;actStep(B,f,f===B.L?B.R:B.L)}if(B.turn>=MAX_TURN)timeUp(B)}
+  return{win:B.winner===B.L,turns:B.turn,timeUp:B.turn>=MAX_TURN&&B.L.hp>0&&B.R.hp>0};
+}
+/*ENGINE_END*/
+
+/* ---------- バトル(画面) ---------- */
+let B=null,BT=0;
+async function startBattle(me,foe,tac){
+  ac();window.FAST=1;const my=++BT;
+  B=newBattle(me,foe,tac,foeTacFor(foe),nowTimeKey());
+  show('battle');
+  const alive=()=>my===BT&&$('battle').classList.contains('on');
+  ['fL','fR'].forEach(i=>{$(i).style.transform='';$(i).style.opacity=''});
+  $('arena').classList.toggle('night',B.timeKey==='night');
+  $('fL').innerHTML=monSVG(me,{noBg:1});$('fR').innerHTML=monSVG(foe,{noBg:1,day:true});
+  $('nmL').textContent=me.name;$('nmR').textContent=foe.name;
+  $('log').innerHTML='';$('cheerBox').style.display='';$('resultBox').style.display='none';$('gauge').style.width='0';
+  $('btnCheer').textContent='がんばれ!';$('btnCheer').classList.remove('ready');$('gauge').parentNode.classList.remove('full');$('btnSpeed').textContent='はやおくり';
+  $('fL').className='fighter idle';$('fR').className='fighter idle';$('fL').style.setProperty('--bob',bobOf(me));$('fR').style.setProperty('--bob',bobOf(foe));
+  setHP([B.L.hp,B.R.hp]);setStatus();
+  log(`${foe.town}の ${foe.name} があらわれた!`);
+  log(`作戦: こちら「${TACS[B.tac].n}」 / 相手「${TACS[B.foeTac].n}」`+(TAC_WIN[B.tac]===B.foeTac?' 読み勝ち!':TAC_WIN[B.foeTac]===B.tac?' 読まれた…':''));
+  await speak('L',say(me,'start'));if(!alive())return;await speak('R',say(foe,'start'));
+  while(!B.over){
+    if(!alive())return;
+    B.turn++;
+    for(const f of turnOrder(B)){
+      if(B.over||!alive())break;
+      const ev=actStep(B,f,f===B.L?B.R:B.L);
+      await play(ev,alive);setStatus();
+      await sleep(380);
+    }
+    if(!alive())return;
+    if(B.turn>=MAX_TURN&&!B.over){timeUp(B);log('時間切れ!残りの体力で判定');await sleep(700)}
+  }
+  if(alive())await end(B.winner);
+}
+async function play(ev,alive){
+  for(const e of ev){
+    if(!alive())return;
+    switch(e.k){
+      case'log':log(e.t);break;
+      case'wait':await sleep(e.ms);break;
+      case'say':if(e.wait)await speak(e.side,e.t);else speak(e.side,e.t);break;
+      case'lunge':await hitAnim(e.side);break;
+      case'dmg':SE.hit();popDmg(e.side==='L'?'L':'R',e.v,e.crit?'#ffd84a':null,e.crit||e.sp);setHP(e.hp);
+        if(e.crit)shakeArena();break;
+      case'miss':SE.miss();popDmg(e.side,'ミス','#fff');break;
+      case'heal':if(!e.quiet)SE.heal();popDmg(e.side,'+'+e.v,'#7dff9a');setHP(e.hp);break;
+      case'se':SE[e.n]&&SE[e.n]();break;
+      case'cheerUsed':B.gauge=0;$('gauge').style.width='0';$('btnCheer').textContent='がんばれ!';$('btnCheer').classList.remove('ready');$('gauge').parentNode.classList.remove('full');break;
+      case'cutin':{const c=document.createElement('div');c.className='cutin'+(e.cheer?' cheer':'');c.textContent=e.t;$('arena').appendChild(c);setTimeout(()=>c.remove(),950);await sleep(500);break}
+    }
+  }
+}
+function setStatus(){for(const s of['L','R']){const f=B[s],o=[];if(f.guard>0)o.push('🛡守り');if(f.stun>0)o.push('💫');if(f.def<f.m.stats.def)o.push('まもり↓');if(f.spd<f.m.stats.spd)o.push('すばやさ↓');if(f.charge>1)o.push('×2');if(s==='L'&&B.cheerReady)o.push('📣');$('st'+s).textContent=o.join(' ')}}
+function log(t){const L=$('log');const d=document.createElement('div');d.textContent=t;L.appendChild(d);while(L.children.length>3)L.removeChild(L.firstChild)}
+async function speak(side,t){const e=$('sp'+side);e.textContent=t;e.classList.add('show');await sleep(900);e.classList.remove('show')}
+function setHP(hp){const F={L:B.L,R:B.R};['L','R'].forEach((s,i)=>{const max=F[s].max,v=Math.max(0,Math.round(hp[i]));const p=clamp(v/max*100,0,100);
+  const el=$('hb'+s);el.style.width=p+'%';el.classList.toggle('low',p<30);$('hv'+s).textContent=`${v} / ${max}`})}
+function popDmg(side,txt,col,big){const fe=$('f'+side);const d=document.createElement('div');d.className='dmg';d.textContent=txt;if(col)d.style.color=col;
+  if(big)d.style.fontSize='40px';
+  d.style.left=(fe.offsetLeft+50+Math.random()*30)+'px';d.style.top=(fe.offsetTop+10)+'px';$('arena').appendChild(d);setTimeout(()=>d.remove(),850)}
+function shakeArena(){const a=$('arena');a.classList.remove('quake');void a.offsetWidth;a.classList.add('quake')}
+async function hitAnim(side){const t=side==='L'?'R':'L';const fe=$('f'+side),te=$('f'+t);fe.classList.add('lunge'+side);await sleep(150);fe.classList.remove('lunge'+side);
+  te.classList.remove('hit'+t);void te.offsetWidth;te.classList.add('hit'+t)}
 async function end(w){
-  if(B.over)return;B.over=true;
-  const me=B.L.m,foe=B.R.m,win=w===B.L;
+  const me=B.L.m,foe=B.R.m,win=w===B.L;window.FAST=1;
   $('cheerBox').style.display='none';
   const loser=win?'R':'L';$('f'+loser).style.transform='rotate('+(loser==='L'?-90:90)+'deg) translateY(30px)';$('f'+loser).style.opacity=.6;
   await speak(w.side,say(w.m,'win'));
@@ -997,13 +1198,14 @@ async function end(w){
   $('resultBox').innerHTML=`<div class="big">${win?'勝った!':'負けた…'}</div><div class="sub">${win?`${esc(me.name)} の ${me.wins}勝目`:'何も失わないよ。作戦を変えてもう一回。'}</div>${extra}
     <button class="btn big" id="rAgain">もう一回</button><div class="row"><button class="btn yel" id="rPrep">相手を変える</button><button class="btn ghost" data-go="home">ホーム</button></div>`;
   $('resultBox').style.display='';
-  $('rAgain').onclick=()=>{$('fL').style.transform=$('fR').style.transform='';$('fL').style.opacity=$('fR').style.opacity='';startBattle(me,foe,B.tac)};
-  $('rPrep').onclick=()=>{$('fL').style.transform=$('fR').style.transform='';$('fL').style.opacity=$('fR').style.opacity='';show('prep');renderPrep()};
+  const tac=B.tac;
+  $('rAgain').onclick=()=>startBattle(me,foe,tac);
+  $('rPrep').onclick=()=>{show('prep');renderPrep()};
 }
 $('btnCheer').addEventListener('pointerdown',e=>{e.preventDefault();if(!B||B.over||B.cheerReady)return;
   B.gauge=Math.min(100,B.gauge+6);$('gauge').style.width=B.gauge+'%';SE.cheer();
   const b=$('btnCheer');b.style.transform='scale(.97)';setTimeout(()=>b.style.transform='',60);
-  if(B.gauge>=100){B.cheerReady=true;$('btnCheer').textContent='つぎに必殺技!';setTimeout(()=>$('btnCheer').textContent='がんばれ!',2500)}});
+  if(B.gauge>=100){B.cheerReady=true;$('btnCheer').textContent='つぎに必殺技!';$('btnCheer').classList.add('ready');$('gauge').parentNode.classList.add('full');SE.ok()}});
 $('btnSpeed').onclick=()=>{window.FAST=window.FAST===1?.45:1;$('btnSpeed').textContent=window.FAST===1?'はやおくり':'ふつうの速さ'};
 
 /* ---------- テストモード ---------- */
@@ -1021,7 +1223,7 @@ async function autoTest(kind){
     const st=[mk(1,.0002,.0001,'セブン-イレブン'),mk(2,.003,.002,'ローソン'),mk(3,-.004,.001,'ファミリーマート'),mk(4,.006,-.003,'ポプラ'),mk(5,-.002,-.006,'ミニストップ')].filter(c=>c.d<=radius).sort((a,b)=>a.d-b.d);
     return{stores:st,places:[{lat:lat+.0003,lon:lon,tags:{name:'京町一丁目'}},{lat:lat+.006,lon:lon-.003,tags:{name:'魚町二丁目'}}],ward:'小倉北区'}};
   const cv=document.createElement('canvas');cv.width=400;cv.height=300;const x=cv.getContext('2d');
-  x.fillStyle='#ddd';x.fillRect(0,0,400,300);x.fillStyle='#F58220';x.fillRect(0,40,400,20);x.fillStyle='#008742';x.fillRect(0,60,400,20);x.fillStyle='#EE2E24';x.fillRect(0,80,400,20);
+  x.fillStyle='#ddd';x.fillRect(0,0,400,300);if(!Q.has('blank')){x.fillStyle='#F58220';x.fillRect(0,40,400,20);x.fillStyle='#008742';x.fillRect(0,60,400,20);x.fillStyle='#EE2E24';x.fillRect(0,80,400,20);}
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg'));
   if(kind==='gallery'){
     const seeds=Q.get('n')?+Q.get('n'):9;
@@ -1030,18 +1232,24 @@ async function autoTest(kind){
       m.caughtAt=Date.now();m.wins=0;m.losses=0;S.mons[m.key]=m;S.order.push(m.key)}
     save();show('dex');renderDex();return;
   }
+  if(Q.has('noskip'))$('dbgSkip').checked=false;
   if(kind==='judge'||kind==='hatch'){
     const f=new File([blob],'t.jpg',{type:'image/jpeg'});posPromise=getPos();
     if(kind==='hatch'){setTimeout(()=>{const t=setInterval(()=>{if(window.AUTOTAP)window.AUTOTAP()},500);setTimeout(()=>clearInterval(t),4000)},6000)}
     judge(f);return;
   }
+  if(kind==='icon'){const m=makeMonster({key:'icon:'+(Q.get('s')||'1'),chain:Q.get('c')||'seven',town:'',ward:'',tags:{},hour:12});m.night=false;m.rare=0;
+    document.body.innerHTML=`<div style="position:fixed;inset:0;background:linear-gradient(#fff8ee 0 70%,#ffe3b8);display:flex;align-items:center;justify-content:center"><div style="width:92%;height:92%">${monSVG(m,{noBg:1})}</div></div><div style="position:fixed;left:0;right:0;top:0;height:5%;background:linear-gradient(90deg,#3cc7a0 0 33%,#ffc23d 33% 66%,#ff6f61 66%)"></div>`;
+    document.querySelector('svg').style.cssText='width:100%;height:100%';return}
   if(kind==='prep'){await autoTest('gallery');openPrep();return}
+  if(kind==='dex2'||kind==='home2'||kind==='area'){await autoTest('gallery');await loadNearFoes();if(kind==='home2')show('home');else{dexFilter=kind==='area'?'area':'all';show('dex');renderDex()}return}
   if(kind==='battle'){
     if(!S.order.length)await autoTest('gallery');
     const me=S.mons[S.order[0]];prep.tac='atk';startBattle(me,walkers()[0],'atk');window.FAST=.2;
     setInterval(()=>{if(B&&!B.over)$('btnCheer').dispatchEvent(new PointerEvent('pointerdown'))},120);return;
   }
 }
+migratePhotos();
 renderHome();
 if(DEBUG&&Q.get('auto'))autoTest(Q.get('auto'));
 window.addEventListener('error',e=>{if(DEBUG)toast('エラー: '+e.message)});
