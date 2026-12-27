@@ -310,7 +310,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v4';
+const VER='v5';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -321,12 +321,12 @@ let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&s.mons)return s}catch(e){}return{mons:{},order:[],wins:0,losses:0}}
 const PDB={db:null,
   open(){if(!this.db)this.db=new Promise((res,rej)=>{try{const r=indexedDB.open('konmon',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');
-    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return this.db},
-  async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(v,k);
+    r.onsuccess=()=>{const db=r.result;db.onclose=()=>{PDB.db=null};res(db)};r.onerror=()=>{PDB.db=null;rej(r.error)}}catch(e){PDB.db=null;rej(e)}});return this.db},
+  async put(k,v){let db;try{db=await this.open()}catch(e){this.db=null;throw e}return new Promise((res,rej)=>{let tx;try{tx=db.transaction('photos','readwrite')}catch(e){PDB.db=null;return rej(e)}tx.objectStore('photos').put(v,k);
     tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})},
-  async get(k){try{const db=await this.open();return await new Promise(res=>{const r=db.transaction('photos').objectStore('photos').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)})}catch(e){return null}}};
+  async get(k){try{const db=await this.open();return await new Promise(res=>{const r=db.transaction('photos').objectStore('photos').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)})}catch(e){this.db=null;return null}}};
 const withTO=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
-async function savePhoto(m,photo){try{await withTO(PDB.put(m.key,photo),3000);m.hasPhoto=true;delete m.photo}catch(e){m.photo=photo}}
+async function savePhoto(m,photo){try{await withTO(PDB.put(m.key,photo),3000);m.hasPhoto=true;delete m.photo}catch(e){PDB.db=null;m.photo=photo}}
 async function fillPhotos(root){for(const im of root.querySelectorAll('img[data-pk]')){const m=S.mons[im.dataset.pk];const v=(m&&m.photo)||await withTO(PDB.get(im.dataset.pk),3000).catch(()=>null);if(v){im.src=v;im.style.display=''}}}
 async function migratePhotos(){let ch=false;for(const k of S.order){const m=S.mons[k];if(m&&m.photo){try{await PDB.put(k,m.photo);m.hasPhoto=true;delete m.photo;ch=true}catch(e){break}}}if(ch)save()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -419,7 +419,7 @@ const CHAIN_SKILLS={seven:['drip','karaage','nebiki','point','denki'],lawson:['b
   famima:['chime','shinadashi','karaage','drip','nebiki'],ministop:['soft','ice','nikuman','bag'],
   jimoto:['oden','denki','shinya','atm','copy','soft'],nora:['shinya','oden','chime','point','nikuman']};
 const NORMAL_BY_MOUTH=['ぶつかる','かみつく','つつく','ひっかく','なめる','ほおばる','かじる'];
-const BODY_N=8,EYE_N=8,MOUTH_N=7,DECO_N=7;
+const BODY_N=6,EYE_N=6,MOUTH_N=5,DECO_N=7; // 追加パーツ(体6-7・目6-7・口5-6)は makeMonster の最後で抽選(既存の子の見た目を変えないため)
 
 function makeMonster(store){
   // store: {key, chain, town, ward, tags, special, unmapped, hour, photoHue, photoSat}
@@ -466,6 +466,7 @@ function makeMonster(store){
   const likeTime=night?'night':(hr<11?'morning':(hr<17?'day':'evening'));
   const rivals=Object.keys(CHAINS).filter(k=>k!==store.chain&&k!=='nora');
   const rival=pick(r,rivals);
+  if(r()<.25)g.body=rint(r,6,7); if(r()<.25)g.eye=rint(r,6,7); if(r()<.25)g.mouth=rint(r,5,6);
   return{key:store.key,chain:store.chain,species:C.sp,name,town:store.town||'どこかの町',ward:store.ward||'',
     storeName:store.storeName||'',unmapped:!!store.unmapped,special:!!store.special,night,
     pers:persK,end,skill:skillK,skillWhy,normal,stats:st,rare,likeTime,rival,g,lat:store.lat,lon:store.lon,hour:hr};
@@ -593,10 +594,11 @@ function monSVG(m,opt={}){
 /* ---------- 卵 ---------- */
 function eggSVG(chain,crack,rare=0){
   const C=CHAINS[chain];const cols=C.cols||['#ff6f61','#ffc23d','#3cc7a0'];
-  let s=`<svg viewBox="0 0 220 260"><defs><clipPath id="ec"><path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z"/></clipPath></defs>`+
+  const eid='ec'+(SVGID++);
+  let s=`<svg viewBox="0 0 220 260"><defs><clipPath id="${eid}"><path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z"/></clipPath></defs>`+
   `<ellipse cx="110" cy="252" rx="80" ry="8" fill="rgba(0,0,0,.18)"/>`+
   `<path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z" fill="#fffaf2" stroke="#2a2230" stroke-width="5"/>`+
-  `<g clip-path="url(#ec)"><rect x="0" y="150" width="220" height="14" fill="${cols[0]}"/><rect x="0" y="164" width="220" height="14" fill="${cols[1]}"/><rect x="0" y="178" width="220" height="14" fill="${cols[2]==='#FFFFFF'?cols[0]:cols[2]}"/>`+
+  `<g clip-path="url(#${eid})"><rect x="0" y="150" width="220" height="14" fill="${cols[0]}"/><rect x="0" y="164" width="220" height="14" fill="${cols[1]}"/><rect x="0" y="178" width="220" height="14" fill="${cols[2]==='#FFFFFF'?cols[0]:cols[2]}"/>`+
   `<ellipse cx="80" cy="70" rx="20" ry="34" fill="#fff" opacity=".8" transform="rotate(20 80 70)"/></g>`;
   const cc=rare>=2?'#e0a800':'#2a2230';
   if(rare>=2&&crack>=1)s+=`<g fill="#ffe27a" stroke="#2a2230" stroke-width="1.5">${[[40,60],[180,90],[30,200],[190,210],[110,20]].map(([x,y])=>`<path d="M${x},${y-8} L${x+2},${y-2} L${x+8},${y} L${x+2},${y+2} L${x},${y+8} L${x-2},${y+2} L${x-8},${y} L${x-2},${y-2}Z"/>`).join('')}</g>`;
@@ -729,9 +731,9 @@ function rareHint(c){return c.special||c.chain==='jimoto'}
 function rememberKnown(a,pos){
   S.known=S.known||{};let n=0;
   for(const c of a.stores){const key='osm:'+c.id;if(S.mons[key])continue;
-    if(!S.known[key])n++;const old=S.known[key]||{};S.known[key]={chain:c.chain,storeName:storeLabel(c),town:townOf(a.places,c.lat,c.lon)||a.ward,ward:a.ward,lat:c.lat,lon:c.lon,special:isSpecialPlace(c.tags),seen:old.seen||false}}
+    if(!S.known[key])n++;const old=S.known[key]||{};delete S.known[key];S.known[key]={chain:c.chain,storeName:storeLabel(c),town:townOf(a.places,c.lat,c.lon)||a.ward,ward:a.ward,lat:c.lat,lon:c.lon,special:isSpecialPlace(c.tags),seen:old.seen||false}}
   if(pos)S.lastPos={lat:pos.lat,lon:pos.lon,at:Date.now()};
-  const ks=Object.keys(S.known);if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete S.known[k]);
+  const ks=Object.keys(S.known);if(ks.length>400){const drop=ks.filter(k=>!S.known[k].seen).concat(ks.filter(k=>S.known[k].seen));drop.slice(0,ks.length-400).forEach(k=>delete S.known[k])}
   save();return n;
 }
 /* ---------- 写真の看板チェック ---------- */
@@ -777,7 +779,8 @@ function signScore(chain,f){
 
 /* ---------- 撮る → 判定 ---------- */
 let posPromise=null;
-$('btnShoot').onclick=()=>{ac();posPromise=getPos();posPromise.catch(()=>{});$('fileIn').value='';$('fileIn').click()};
+let posAt=0;
+$('btnShoot').onclick=()=>{ac();posAt=Date.now();posPromise=getPos();posPromise.catch(()=>{});$('fileIn').value='';$('fileIn').click()};
 $('fileIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;await judge(f)};
 
 function colorReport(f){const P=[['o','オレンジ','#F58220'],['g','緑','#1d9a4a'],['r','赤','#E8392F'],['b','青','#2C7CC9'],['y','黄','#F6C81A']];
@@ -796,13 +799,13 @@ async function judge(file){
   URL.revokeObjectURL(im.url);im.img.src='';
   $('jPhoto').src=photo;
   // 位置
-  let pos;try{pos=await (posPromise||getPos()).catch(()=>getPos())}catch(e){setCheck('jLoc','とれない','ng');return fail(e.message,true)}
+  let pos;try{const fresh=posPromise&&Date.now()-posAt<20000;pos=await (fresh?posPromise:getPos()).catch(()=>getPos())}catch(e){if(!alive())return;setCheck('jLoc','とれない','ng');return fail(e.message,true)}
   if(!alive())return;
   setCheck('jLoc',pos.acc>120?`あやしい(±${Math.round(pos.acc)}m)`:'OK','ok');
   // 近くの店
   let around;
-  try{around=await lookAround(pos.lat,pos.lon,Math.round(clamp((pos.acc||30)+50,70,160)),900,n=>{if(n>1)setCheck('jShop',`予備のサーバーで再挑戦中 ${n}/6`,'wait')})}
-  catch(e){setCheck('jShop','地図が混雑中','ng');return fail('地図データのサーバーが混んでいます。少し待ってからもう一度撮ってね。',true)}
+  try{around=await lookAround(pos.lat,pos.lon,Math.round(clamp((pos.acc||30)+50,70,160)),900,n=>{if(n>1&&alive())setCheck('jShop',`予備のサーバーで再挑戦中 ${n}/6`,'wait')})}
+  catch(e){if(!alive())return;setCheck('jShop','地図が混雑中','ng');return fail('地図データのサーバーが混んでいます。少し待ってからもう一度撮ってね。',true)}
   if(!alive())return;
   rememberKnown(around,pos);
   const skip=DEBUG&&$('dbgSkip').checked;
@@ -825,12 +828,10 @@ async function judge(file){
     setCheck('jSign','OK','ok');SE.ok();
     const c=hit.c;setCheck('jShop','→ '+storeLabel(c),'ok');
     const store=mk(c);
-    await sleepR(700);return birth(store,photo);
+    await sleepR(700);if(!alive())return;return birth(store,photo);
   }
   // 地図に載っていない
   setCheck('jShop','地図にない','wait');
-  const near=S.order.map(k=>S.mons[k]).find(m=>m.unmapped&&m.lat!=null&&distM(pos.lat,pos.lon,m.lat,m.lon)<60);
-  if(near){setCheck('jSign','-','wait');return birth({key:near.key},photo)}
   const ranks=['seven','lawson','famima','ministop'].map(k=>({k,...signScore(k,A.f)})).sort((a,b)=>b.score-a.score);
   const ok=ranks.filter(r=>r.pass||skip);
   if(!ok.length){setCheck('jSign','見えない','ng');SE.ng();fail('近くにコンビニが見つからず、看板も確認できなかった。',true);$('jMsg').insertAdjacentHTML('beforeend',colorReport(A.f));return}
@@ -840,6 +841,8 @@ async function judge(file){
     `<button class="btn small ${ok[0].k===k?'':'ghost'}" data-ch="${k}">${CHAINS[k].label}</button>`).join('')+'</div>';
   $('jPick').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{
     const ch=b.dataset.ch;const gl=Math.round(pos.lat*2000)/2000,go=Math.round(pos.lon*2000)/2000;
+    const near=S.order.map(k=>S.mons[k]).find(m=>m.unmapped&&m.chain===ch&&m.lat!=null&&distM(pos.lat,pos.lon,m.lat,m.lon)<60);
+    if(near)return birth({key:near.key},photo);
     const store={key:`grid:${ch}:${gl.toFixed(4)},${go.toFixed(4)}`,chain:ch,storeName:CHAINS[ch].label+'(地図にない店)',
       town:townOf(around.places,pos.lat,pos.lon)||around.ward,ward:around.ward,tags:{},special:false,unmapped:true,hour,photoHue:A.hue,photoSat:A.sat,lat:pos.lat,lon:pos.lon};
     birth(store,photo);
@@ -881,7 +884,7 @@ async function birth(store,photo){
     await savePhoto(m,photo);
     if(!save()){alert('保存できませんでした。ブラウザの保存領域がいっぱいかもしれません。');}
     show('detail');renderDetail(m,{fresh:true});
-  }finally{birthing=false}
+  }finally{birthing=false;$('hatch').classList.remove('on');$('hatchCard').classList.remove('show')}
 }
 function hatchShow(m,photo){
   return new Promise(resolve=>{
@@ -916,9 +919,12 @@ function hatchShow(m,photo){
         HC.innerHTML=`<div class="sub" style="color:inherit">${esc(m.town)}生まれの ${esc(m.species)}</div><div style="font-weight:700">${esc(epithet(m))}</div><div class="hn">${esc(m.name)}</div><div class="hs" id="hcStars"></div>`+
           `<div class="hl">「${esc(say(m,'start'))}」</div><button class="btn big" id="hcOk">仲間にする</button>`;
         HC.classList.add('show');
-        for(let k=0;k<=m.rare;k++){await sleepR(k?420:200);$('hcStars').textContent='★'.repeat(k+1);SE.star(k)}
-        await new Promise(r=>{$('hcOk').onclick=r;if(window.AUTOTEST&&!Q.has('hold'))setTimeout(r,300)});
-        H.classList.remove('on');HC.classList.remove('show');resolve();return;
+        const okP=new Promise(r=>{$('hcOk').onclick=()=>{$('hcOk').textContent='登録中…';$('hcOk').disabled=true;r()};if(window.AUTOTEST&&!Q.has('hold'))setTimeout(r,2400)});
+        let pressed=false;okP.then(()=>pressed=true);
+        for(let k=0;k<=m.rare&&!pressed;k++){await sleepR(k?420:200);$('hcStars').textContent='★'.repeat(k+1);SE.star(k)}
+        $('hcStars').textContent='★'.repeat(m.rare+1);
+        await okP;
+        resolve();return;
       }
       await sleepR(380);busy=false;
       auto=setTimeout(tapEgg,2500);
@@ -943,7 +949,7 @@ function cardHTML(m){
     <div class="sub reveal" style="text-align:center;font-weight:700">${esc(epithet(m))}</div>
     <div class="mname reveal">${esc(m.name)}</div>
     <div class="stars reveal">${'★'.repeat(m.rare+1)}${'☆'.repeat(3-m.rare)}</div>
-    <div class="tags reveal"><span class="tag">${m.species}</span><span class="tag">${CHAINS[m.chain].label}</span>${m.sawNight?'<span class="tag">夜の姿も見た</span>':''}${m.sawDay?'<span class="tag">昼の姿も見た</span>':''}${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?'<span class="tag">地図にない店で発見</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}</div>
+    <div class="tags reveal"><span class="tag">${esc(m.species)}</span><span class="tag">${CHAINS[m.chain].label}</span>${m.sawNight?'<span class="tag">夜の姿も見た</span>':''}${m.sawDay?'<span class="tag">昼の姿も見た</span>':''}${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?'<span class="tag">地図にない店で発見</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}</div>
     <dl class="info">
       <div class="reveal"><dt>性格</dt><dd>${P.n} <span class="sub">… ${P.d}</span></dd></div>
       <div class="reveal"><dt>ひとつだけの特徴</dt><dd>${T.n}${m.g.trait==='nobori'?`(${m.g.nobori})`:''}</dd></div>
@@ -973,7 +979,7 @@ async function renderDetail(m,opt={}){
 
 /* ---------- 図鑑 ---------- */
 let dexFilter='all';
-$('btnDex').onclick=()=>{show('dex');renderDex()};
+$('btnDex').onclick=()=>{show('dex');renderDex();EXP=null;prepExport().catch(()=>{})};
 function renderDex(){
   const mons=S.order.map(k=>S.mons[k]);
   const chains=['seven','lawson','famima','ministop','jimoto','nora'];
@@ -1004,24 +1010,30 @@ function renderDex(){
 }
 
 /* ---------- データの控え ---------- */
+let EXP=null;
+async function prepExport(){const photos={};for(const k of S.order){const m=S.mons[k];const v=m.photo||await withTO(PDB.get(k),3000).catch(()=>null);if(v)photos[k]=v}
+  const data={app:'konmon',ver:VER,at:new Date().toISOString(),S:{...S},photos};const d=new Date();
+  const name=`konmon_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+  EXP={name,blob:new Blob([JSON.stringify(data)],{type:'application/json'}),n:S.order.length};return EXP}
 async function exportData(){
-  const photos={};for(const k of S.order){const m=S.mons[k];const v=m.photo||await withTO(PDB.get(k),3000).catch(()=>null);if(v)photos[k]=v}
-  const data={app:'konmon',ver:VER,at:new Date().toISOString(),S:{...S},photos};
-  const d=new Date(),name=`konmon_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
-  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
-  try{const f=new File([blob],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'コンビニモンスターの控え'});return}}catch(e){if(e&&e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
-  toast('控えを保存しました: '+name);
+  if(EXP&&EXP.n===S.order.length){const {name,blob}=EXP;
+    try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'コンビニモンスターの控え'});toast('控えを渡しました');return}}
+    catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    toast('控えをダウンロードしました: '+name);return}
+  await prepExport();toast('準備できました。もう一度「控えを保存」を押してね');
 }
 async function importData(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('読めないファイルでした');return}
   if(!d||d.app!=='konmon'||!d.S||!d.S.mons){toast('コンビニモンスターの控えではないようです');return}
   const add=Object.keys(d.S.mons).filter(k=>!S.mons[k]);
   if(!confirm(`控えから ${add.length}体を戻します(今の仲間はそのまま)。いいですか?`))return;
-  for(const k of (d.S.order||Object.keys(d.S.mons))){if(S.mons[k]||!d.S.mons[k])continue;const m=d.S.mons[k];delete m.photo;S.mons[k]=m;S.order.push(k);
+  for(const k of (d.S.order||Object.keys(d.S.mons))){if(S.mons[k]||!d.S.mons[k])continue;const m=d.S.mons[k];
+    if(!m||!m.g||!m.stats||!CHAINS[m.chain]||!PERS[m.pers]||!SKILLS[m.skill]||typeof m.name!=='string')continue;
+    m.species=CHAINS[m.chain].sp;m.key=k;m.no=S.nextNo=(S.nextNo||S.order.length)+1;
+    const ph=m.photo;delete m.photo;S.mons[k]=m;S.order.push(k);if(ph&&!(d.photos&&d.photos[k]))await savePhoto(m,ph);
     if(d.photos&&d.photos[k])await savePhoto(m,d.photos[k])}
-  S.known={...(d.S.known||{}),...(S.known||{})};S.wins=Math.max(S.wins||0,d.S.wins||0);S.nextNo=Math.max(S.nextNo||0,d.S.nextNo||0,S.order.length);
+  S.known={...(d.S.known||{}),...(S.known||{})};{const ks=Object.keys(S.known);if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete S.known[k])}S.wins=Math.max(S.wins||0,d.S.wins||0);S.nextNo=Math.max(S.nextNo||0,S.order.length);
   save();toast(`${add.length}体を戻しました`);renderDex();
 }
 $('btnExport').onclick=()=>exportData();
@@ -1052,7 +1064,7 @@ function renderPrep(){
   if(prep.tab==='walk'){list=walkers()}
   $('foeList').innerHTML=(note?`<div class="notice">${esc(note)}</div>`:'')+(list&&list.length?list.map((m,i)=>{
     const unknown=prep.tab==='near';
-    return`<div class="foe ${prep.foe&&prep.foe.key===m.key?'on':''}" data-i="${i}">${monSVG(m,{sil:unknown&&!m.seen,noBg:1})}<div><b>${unknown&&!m.seen?'???':esc(m.name)}</b> <span class="sub">${m.species}</span><div class="d">${esc(m.town)}${m.dist!=null?` ・ ${esc(m.storeName)} ・ ${m.dist<1000?Math.round(m.dist)+'m':(m.dist/1000).toFixed(1)+'km'}`:''}</div><div class="d hint">${unknown&&!m.seen?'性格は戦うまで分からない':esc(tacHint(m))}${(()=>{const me=S.mons[prep.mine];if(!me)return'';const o=[];if(me.rival===m.chain)o.push('こちらが苦手な族');if(m.rival===me.chain)o.push('相手はこちらが苦手');return o.length?' ・'+o.join(' / '):''})()}</div></div></div>`}).join(''):'');
+    return`<div class="foe ${prep.foe&&prep.foe.key===m.key?'on':''}" data-i="${i}">${monSVG(m,{sil:unknown&&!m.seen,noBg:1})}<div><b>${unknown&&!m.seen?'???':esc(m.name)}</b> <span class="sub">${esc(m.species)}</span><div class="d">${esc(m.town)}${m.dist!=null?` ・ ${esc(m.storeName)} ・ ${m.dist<1000?Math.round(m.dist)+'m':(m.dist/1000).toFixed(1)+'km'}`:''}</div>${/^walk:/.test(m.key)&&((S.walkWins||{})[todayKey()]||[]).includes(m.key)?'<div class="d" style="color:#1e9e6f;font-weight:700">今日はもう倒した</div>':''}<div class="d hint">${unknown&&!m.seen?'性格は戦うまで分からない':esc(tacHint(m))}${(()=>{const me=S.mons[prep.mine];if(!me)return'';const o=[];if(me.rival===m.chain)o.push('こちらが苦手な族');if(m.rival===me.chain)o.push('相手はこちらが苦手');return o.length?' ・'+o.join(' / '):''})()}</div></div></div>`}).join(''):'');
   $('foeList').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{prep.foe=list[+e.dataset.i];renderPrep()});
   const fav=prep.mine&&S.mons[prep.mine]?PERS_TAC[S.mons[prep.mine].pers]:null;
   $('tactics').innerHTML=Object.entries(TACS).map(([k,t])=>`<button class="tac ${prep.tac===k?'on':''}" data-c="${k}">${t.n}${fav===k?' ★得意':''}<small>${t.d}</small></button>`).join('');
@@ -1272,7 +1284,7 @@ async function end(w){
   if(win){S.wins=(S.wins||0)+1;me.wins=(me.wins||0)+1;SE.win()}else{S.losses=(S.losses||0)+1;me.losses=(me.losses||0)+1;SE.lose()}
   if(S.mons[foe.key]&&!foe.wild&&foe.key!==me.key){if(win)foe.losses=(foe.losses||0)+1;else foe.wins=(foe.wins||0)+1}
   save();
-  if(win&&/^walk:/.test(foe.key)){S.walkWins=S.walkWins||{};const d=todayKey();S.walkWins[d]=S.walkWins[d]||[];if(!S.walkWins[d].includes(foe.key))S.walkWins[d].push(foe.key);for(const k in S.walkWins)if(k!==d)delete S.walkWins[k];save()}
+  if(win&&/^walk:/.test(foe.key)&&foe.key.split(':')[1]===todayKey()){S.walkWins=S.walkWins||{};const d=todayKey();S.walkWins[d]=S.walkWins[d]||[];if(!S.walkWins[d].includes(foe.key))S.walkWins[d].push(foe.key);for(const k in S.walkWins)if(k!==d)delete S.walkWins[k];save()}
   if(foe.wild){foe.seen=true;if(S.known&&S.known[foe.key]){S.known[foe.key].seen=true;save()}}
   let extra='';
   if(foe.wild)extra=`<div class="notice"><b>${esc(foe.name)}</b> は <b>${esc(foe.storeName)}</b>(${esc(foe.town)}・${foe.dist<1000?Math.round(foe.dist)+'m':(foe.dist/1000).toFixed(1)+'km'}先)にいる。お店を撮れば仲間にできる。${mapLink(foe.lat,foe.lon,'地図で見る')}</div>`;
