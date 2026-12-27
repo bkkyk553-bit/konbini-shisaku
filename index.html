@@ -194,6 +194,8 @@ img{-webkit-touch-callout:none}
   -webkit-text-stroke:1px #2a2230;animation:cutin .9s forwards;pointer-events:none;z-index:5}
 .cutin.cheer{background:linear-gradient(90deg,transparent,rgba(255,111,97,.92) 15%,rgba(255,194,61,.92) 85%,transparent)}
 @keyframes cutin{0%{transform:translateX(100%)}18%{transform:translateX(0)}82%{transform:translateX(0);opacity:1}100%{transform:translateX(-100%);opacity:0}}
+.tacrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}.tacrow .chip{padding:6px 12px}
+.tacrow.alert{animation:qk .45s}
 .cheerbtn.used{background:#c9bfb2;box-shadow:none}
 .cheerbtn.ready{background:linear-gradient(90deg,#ffc23d,#ff6f61);animation:glow .5s ease-in-out infinite alternate}
 @keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.25)}}
@@ -304,6 +306,7 @@ img{-webkit-touch-callout:none}
   <div class="cheer" id="cheerBox">
     <div class="sub" id="cheerTip">連打でためて、ここぞで撃つ!(1戦1回・ピンチほど強い)</div>
     <div class="gauge"><i id="gauge"></i></div>
+    <div id="tacRow" class="tacrow"></div>
     <button class="cheerbtn" id="btnCheer">がんばれ!</button>
     <button class="btn ghost small" id="btnSpeed" style="margin-top:10px">はやおくり</button>
   </div>
@@ -324,7 +327,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v9';
+const VER='v10';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -1194,6 +1197,8 @@ function dmgCalc(B,f,t,pow,o={}){
 const DMG_K=0.72;
 // 作戦の三すくみ: ガンガン→バランスに強い / バランス→しぶとくに強い / しぶとく→ガンガンに強い(カウンター)
 const TAC_WIN={atk:'bal',bal:'def',def:'atk'};
+function foeShift(B){if(B.shifted||B.over||B.R.hp/B.R.max>=.5)return null;B.shifted=true;
+  const nt=Object.keys(TAC_WIN).find(x=>TAC_WIN[x]===B.tac);if(nt===B.foeTac)return null;B.foeTac=nt;return nt}
 function tacOf(B,f){return f.side==='L'?B.tac:B.foeTac}
 function tacVs(B,f){const a=tacOf(B,f),b=tacOf(B,f.side==='L'?B.R:B.L);return TAC_WIN[a]===b?TAC_EDGE:TAC_WIN[b]===a?1/TAC_EDGE:1}
 const TAC_EDGE=1.07, COUNTER_P=0.8;
@@ -1259,7 +1264,7 @@ const MAX_TURN=30;
 // 自動対戦(バランス調べ用。応援なし)
 function simulate(me,foe,tac,foeTac,timeKey,rnd){
   const B=newBattle(me,foe,tac,foeTac,timeKey,rnd);
-  while(!B.over){B.turn++;for(const f of turnOrder(B)){if(B.over)break;actStep(B,f,f===B.L?B.R:B.L)}if(B.turn>=MAX_TURN)timeUp(B)}
+  while(!B.over){B.turn++;for(const f of turnOrder(B)){if(B.over)break;actStep(B,f,f===B.L?B.R:B.L);foeShift(B)}if(B.turn>=MAX_TURN)timeUp(B)}
   return{win:B.winner===B.L,turns:B.turn,timeUp:B.turn>=MAX_TURN&&B.L.hp>0&&B.R.hp>0};
 }
 /*ENGINE_END*/
@@ -1278,7 +1283,7 @@ async function startBattle(me,foe,tac){
   $('log').innerHTML='';$('cheerBox').style.display='';$('resultBox').style.display='none';$('gauge').style.width='0';
   $('btnCheer').textContent='がんばれ!';$('btnCheer').classList.remove('ready','used');$('gauge').parentNode.classList.remove('full');$('btnSpeed').textContent='はやおくり';
   $('fL').className='fighter idle';$('fR').className='fighter idle';$('fL').style.setProperty('--bob',bobOf(me));$('fR').style.setProperty('--bob',bobOf(foe));
-  setHP([B.L.hp,B.R.hp]);setStatus();
+  setHP([B.L.hp,B.R.hp]);setStatus();updTac();
   log(`${foe.town}の ${foe.name} があらわれた!`);
   {const tk=B.timeKey;const notes=[];if(me.likeTime===tk)notes.push(`${me.name} は${LIKE_N[tk]}なので元気!`);if(foe.likeTime===tk)notes.push(`${foe.name} は${LIKE_N[tk]}なので元気!`);
    if(me.rival===foe.chain)notes.push(`${me.name} は${foe.species}が苦手…`);if(foe.rival===me.chain)notes.push(`${foe.name} は${me.species}が苦手…`);
@@ -1292,6 +1297,7 @@ async function startBattle(me,foe,tac){
       if(B.over||!alive())break;
       const ev=actStep(B,f,f===B.L?B.R:B.L);
       await play(ev,alive);setStatus();
+      const sh=foeShift(B);if(sh&&alive()){log(`${B.R.m.name} は作戦を「${TACS[sh].n}」に変えてきた!`);SE.ng&&SE.ng();updTac();$('tacRow').classList.remove('alert');void $('tacRow').offsetWidth;$('tacRow').classList.add('alert');await sleep(700)}
       await sleep(380);
     }
     if(!alive())return;
@@ -1347,6 +1353,9 @@ async function end(w){
   $('rAgain').onclick=()=>startBattle(me,foe,tac);
   $('rPrep').onclick=()=>{show('prep');renderPrep()};
 }
+function updTac(){if(!B)return;const vs=TAC_WIN[B.tac]===B.foeTac?'<b style="color:#2a9d6f">読み勝ち</b>':TAC_WIN[B.foeTac]===B.tac?'<b style="color:#e0584f">読まれてる</b>':'あいこ';
+  $('tacRow').innerHTML=`<span class="sub">作戦</span>`+Object.keys(TACS).map(k=>`<button class="chip ${B.tac===k?'on':''}" data-t="${k}">${TACS[k].n}</button>`).join('')+`<span class="sub">相手「${TACS[B.foeTac].n}」${vs}</span>`;
+  $('tacRow').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(!B||B.over||B.tac===b.dataset.t)return;B.tac=b.dataset.t;log(`作戦を「${TACS[B.tac].n}」に切りかえた!`);SE.tick();updTac()})}
 function updCheer(){if(B&&B.cheerHold)$('btnCheer').textContent=`今だ!撃つ(威力×${cheerPow(B.L).toFixed(1)})`}
 $('btnCheer').addEventListener('pointerdown',e=>{e.preventDefault();if(!B||B.over||B.cheerReady||B.cheerLeft<=0)return;
   if(B.cheerHold){B.cheerHold=false;B.cheerReady=true;B.cheerLeft--;$('btnCheer').textContent='つぎに必殺技!';SE.ok();setStatus();return}
