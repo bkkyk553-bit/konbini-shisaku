@@ -328,7 +328,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v12';
+const VER='v13';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -400,6 +400,7 @@ const SYL1=['ポ','ガ','ム','ピ','ド','ベ','モ','ザ','ク','プ','ニ','�
 const SYL2=['ル','ン','ッ','ロ','リ','ポ','ム','ガ','ヤ','モ','コ','ピ','ラ','ド'];
 const SYL3=['ン','ゴ','ス','ラ','ポ','タ','ル','ノ','ジ','ゾ','モ','チ','ロ','ク','ボ'];
 const OMEN={tanki:'中から叩いてる!',nonki:'…いびきが聞こえる',okubyo:'卵がふるえてる',medatsu:'卵がポーズをとった?',majime:'コン、コン…規則正しい音',kimagure:'卵が勝手に転がった'};
+const OMEN_PAST={tanki:'中から叩いてた',nonki:'いびきをかいてた',okubyo:'ふるえてた',medatsu:'ポーズをとってた',majime:'規則正しくノックしてた',kimagure:'勝手に転がってた'};
 const PERS={
   tanki:{n:'短気',d:'すぐ殴りにいく。力むと外す',lines:{start:'さっさとやる|ぞ',atk:'おらぁ',hit:'いってぇな',sp:'これでも食らえ',win:'当然|だ',lose:'次は負けん|'}},
   nonki:{n:'のんき',d:'ときどきぼーっとする。そのぶん回復する。打たれ強い',lines:{start:'ねむい|なぁ',atk:'えいっ',hit:'あいたた',sp:'本気だすよ〜',win:'勝っちゃった|',lose:'まぁいっか|'}},
@@ -969,7 +970,7 @@ function hatchShow(m,photo){
         SE.born(m.chain,m.rare);
         await sleepR(700);
         HC.innerHTML=`<div class="sub" style="color:inherit">${esc(m.town)}生まれの ${esc(m.species)}</div><div style="font-weight:700">${esc(epithet(m))}</div><div class="hn">${esc(m.name)}</div><div class="hs" id="hcStars"></div>${m.rare?`<div class="sub" style="color:inherit">★の理由: ${rareWhy(m).join('・')}</div>`:(!S.order.length?'<div class="sub" style="color:inherit">★は店によってちがう。当たりの店もある</div>':'')}`+
-          `${m.g.shiny?'<div style="font-weight:900;color:#e0a800">✨色ちがい!</div>':''}<div class="sub" style="color:inherit;margin-top:4px">この子だけの特徴: <b>${(TRAITS.find(t=>t.k===m.g.trait)||{n:'?'}).n}</b></div><div class="hl">「${esc(say(m,'start'))}」</div>${(()=>{const n=[];if(NEWP&&NEWP.pers)n.push('性格「'+PERS[m.pers].n+'」');if(NEWP&&NEWP.trait)n.push('特徴「'+(TRAITS.find(t=>t.k===m.g.trait)||{n:'?'}).n+'」');if(NEWP&&NEWP.skill)n.push('技「'+SKILLS[m.skill].n+'」');return n.length?`<div class="sub" style="color:inherit;margin:6px auto;max-width:300px;white-space:normal;line-height:1.6"><span class="newst">NEW!</span> はじめての${n.join('・')}</div>`:''})()}<button class="btn big" id="hcOk">仲間にする</button>`;
+          `${m.g.shiny?'<div style="font-weight:900;color:#e0a800">✨色ちがい!</div>':''}<div class="sub" style="color:inherit;margin-top:4px">${OMEN_PAST[m.pers]?`${OMEN_PAST[m.pers]} → <b>${PERS[m.pers].n}</b>だった! `:''}特徴: <b>${(TRAITS.find(t=>t.k===m.g.trait)||{n:'?'}).n}</b></div><div class="hl">「${esc(say(m,'start'))}」</div>${(()=>{const n=[];if(NEWP&&NEWP.pers)n.push('性格「'+PERS[m.pers].n+'」');if(NEWP&&NEWP.trait)n.push('特徴「'+(TRAITS.find(t=>t.k===m.g.trait)||{n:'?'}).n+'」');if(NEWP&&NEWP.skill)n.push('技「'+SKILLS[m.skill].n+'」');return n.length?`<div class="sub" style="color:inherit;margin:6px auto;max-width:300px;white-space:normal;line-height:1.6"><span class="newst">NEW!</span> はじめての${n.join('・')}</div>`:''})()}<button class="btn big" id="hcOk">仲間にする</button>`;
         HC.classList.add('show');
         const okP=new Promise(r=>{$('hcOk').onclick=()=>{$('hcOk').textContent='登録中…';$('hcOk').disabled=true;r()};if(window.AUTOTEST&&!Q.has('hold'))setTimeout(r,2400)});
         let pressed=false;okP.then(()=>pressed=true);
@@ -1030,7 +1031,8 @@ async function renderDetail(m,opt={}){
     `<div class="row"><button class="btn mint" data-go="dex">図鑑</button><button class="btn ghost" data-go="home">ホーム</button></div>`;
   $('dFight').onclick=()=>openPrep(m.key);
   if($('dPhoto'))$('dPhoto').onclick=async()=>{await savePhoto(m,opt.photo);save();toast('写真を入れかえました');renderDetail(m)};
-  const rs=[...document.querySelectorAll('#detailCard .reveal')];
+  document.querySelectorAll('#detailCard details:not([open]) .reveal').forEach(e=>e.classList.add('show'));
+  const rs=[...document.querySelectorAll('#detailCard .reveal')].filter(e=>!e.closest('details:not([open])'));
   if(opt.fresh){for(let i=0;i<rs.length;i++){await sleepR(i<4?120:160);rs[i].classList.add('show')}}
   else rs.forEach(e=>e.classList.add('show'));
 }
@@ -1122,10 +1124,10 @@ function renderPrep(){
   $('foeTabs').innerHTML=tabs.map(([k,l])=>`<button class="chip ${prep.tab===k?'on':''}" data-t="${k}">${l}</button>`).join('');
   $('foeTabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{prep.tab=b.dataset.t;prep.foe=null;renderPrep()});
   let list=null,note='';
-  if(prep.tab==='near'){list=prep.foes.near;if(list===null)note='近くの店をさがし中…';else if(list.error)note=list.error;else if(!list.length)note='近くにコンビニが見つかりませんでした。';}
+  if(prep.tab==='near'){list=prep.foes.near;if(list&&!list.error)list=list.filter(m=>!S.mons[m.key]);if(list===null)note='近くの店をさがし中…';else if(list.error)note=list.error;else if(!list.length)note='近くにコンビニが見つかりませんでした。';}
   if(prep.tab==='mate'){list=S.order.filter(k=>k!==prep.mine).map(k=>S.mons[k]);if(!list.length)note='仲間が2体以上いると練習できます。'}
   if(prep.tab==='walk'){list=walkers()}
-  if(!prep.foe&&list&&list.length&&!list.error)prep.foe=list[0];
+  if(!prep.foe&&list&&list.length&&!list.error){const dn=(S.walkWins||{})[todayKey()]||[];prep.foe=list.find(m=>!dn.includes(m.key))||list[0]}
   $('foeList').innerHTML=(note?`<div class="notice">${esc(note)}</div>`:'')+(list&&list.length?list.map((m,i)=>{
     const unknown=prep.tab==='near';
     return`<div class="foe ${prep.foe&&prep.foe.key===m.key?'on':''}" data-i="${i}">${monSVG(m,{sil:unknown&&!m.seen,noBg:1})}<div><b>${unknown&&!m.seen?'???':esc(m.name)}</b> <span class="sub">${esc(m.species)}</span><div class="d">${esc(m.town)}${m.dist!=null?` ・ ${esc(m.storeName)} ・ ${m.dist<1000?Math.round(m.dist)+'m':(m.dist/1000).toFixed(1)+'km'}`:''}</div>${/^walk:/.test(m.key)&&((S.walkWins||{})[todayKey()]||[]).includes(m.key)?'<div class="d" style="color:#1e9e6f;font-weight:700">今日はもう倒した</div>':''}<div class="d hint">${unknown&&!m.seen?'性格は戦うまで分からない':esc(tacHint(m))}${(()=>{const me=S.mons[prep.mine];if(!me)return'';const o=[];if(me.rival===m.chain)o.push('こちらが苦手な族');if(m.rival===me.chain)o.push('相手はこちらが苦手');return o.length?' ・'+o.join(' / '):''})()}</div></div></div>`}).join(''):'');
@@ -1328,7 +1330,7 @@ async function play(ev,alive){
       case'miss':SE.miss();popDmg(e.side,'ミス','#fff');break;
       case'heal':if(!e.quiet)SE.heal();popDmg(e.side,'+'+e.v,'#7dff9a');setHP(e.hp);break;
       case'se':SE[e.n]&&SE[e.n]();break;
-      case'cheerUsed':B.gauge=0;$('gauge').style.width='0';$('btnCheer').textContent='応援ずみ';$('btnCheer').classList.remove('ready');$('btnCheer').classList.add('used');$('gauge').parentNode.classList.remove('full');break;
+      case'cheerUsed':$('cheerTip').textContent='応援は使った(1戦1回)';B.gauge=0;$('gauge').style.width='0';$('btnCheer').textContent='応援ずみ';$('btnCheer').classList.remove('ready');$('btnCheer').classList.add('used');$('gauge').parentNode.classList.remove('full');break;
       case'cutin':{const c=document.createElement('div');c.className='cutin'+(e.cheer?' cheer':'');c.textContent=e.t;$('arena').appendChild(c);setTimeout(()=>c.remove(),950);await sleep(500);break}
     }
   }
@@ -1375,7 +1377,7 @@ function updTac(){if(!B)return;const vs=TAC_WIN[B.tac]===B.foeTac?'<b style="col
   $('tacRow').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(!B||B.over||B.tac===b.dataset.t||B.tacLeft<=0)return;B.tacLeft--;B.tac=b.dataset.t;log(`作戦を「${TACS[B.tac].n}」に切りかえた!`);SE.tick();updTac()})}
 function updCheer(){if(B&&B.cheerHold){$('btnCheer').textContent=`ためた!押すと必殺 ×${cheerPow(B.L).toFixed(1)}`;$('cheerTip').textContent='体力が減るほど倍率アップ。ここぞで押そう'}}
 $('btnCheer').addEventListener('pointerdown',e=>{e.preventDefault();if(!B||B.over||B.cheerReady||B.cheerLeft<=0)return;
-  if(B.cheerHold){if(performance.now()-(B.holdAt||0)<700)return;B.cheerHold=false;B.cheerReady=true;B.cheerLeft--;B.cheerX=cheerPow(B.L);$('btnCheer').textContent='つぎに必殺技!';SE.ok();setStatus();return}
+  if(B.cheerHold){if(performance.now()-(B.holdAt||0)<700)return;B.cheerHold=false;B.cheerReady=true;B.cheerLeft--;B.cheerX=cheerPow(B.L);$('btnCheer').textContent='つぎに必殺技!';$('cheerTip').textContent='次の必殺技が強くなる!';SE.ok();setStatus();return}
   B.gauge=Math.min(100,B.gauge+6);$('gauge').style.width=B.gauge+'%';SE.cheer();
   const b=$('btnCheer');b.style.transform='scale(.97)';setTimeout(()=>b.style.transform='',60);
   if(B.gauge>=100){B.cheerHold=true;B.holdAt=performance.now();updCheer();$('btnCheer').classList.add('ready');$('gauge').parentNode.classList.add('full');SE.ok()}});
