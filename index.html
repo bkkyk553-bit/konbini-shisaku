@@ -194,7 +194,7 @@ img{-webkit-touch-callout:none}
   -webkit-text-stroke:1px #2a2230;animation:cutin .9s forwards;pointer-events:none;z-index:5}
 .cutin.cheer{background:linear-gradient(90deg,transparent,rgba(255,111,97,.92) 15%,rgba(255,194,61,.92) 85%,transparent)}
 @keyframes cutin{0%{transform:translateX(100%)}18%{transform:translateX(0)}82%{transform:translateX(0);opacity:1}100%{transform:translateX(-100%);opacity:0}}
-.tacrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}.tacrow .chip{padding:6px 12px}
+.tacrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px dashed var(--line)}.tacrow .chip{padding:6px 12px}
 .tacrow.alert{animation:qk .45s}
 .cheerbtn.used{background:#c9bfb2;box-shadow:none}
 .cheerbtn.ready{background:linear-gradient(90deg,#ffc23d,#ff6f61);animation:glow .5s ease-in-out infinite alternate}
@@ -304,9 +304,9 @@ img{-webkit-touch-callout:none}
   </div>
   <div class="log" id="log"></div>
   <div class="cheer" id="cheerBox">
+    <div id="tacRow" class="tacrow"></div>
     <div class="sub" id="cheerTip">連打でためて、ここぞで撃つ!(1戦1回・ピンチほど強い)</div>
     <div class="gauge"><i id="gauge"></i></div>
-    <div id="tacRow" class="tacrow"></div>
     <button class="cheerbtn" id="btnCheer">がんばれ!</button>
     <button class="btn ghost small" id="btnSpeed" style="margin-top:10px">はやおくり</button>
   </div>
@@ -327,7 +327,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v10';
+const VER='v11';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -693,7 +693,7 @@ function renderHome(){
     if(cs.length){let best=cs[0];const rr=cs.find(x=>rareHint(x.c)&&x.d<=Math.max(400,cs[0].d*1.5));if(rr)best=rr;nx=best.c;nd=best.d}}
   $('nextShop').innerHTML=nx?`次はあの店${rareHint(nx)?'(✨レアの気配)':''}: <b>${esc(nx.storeName)}</b>(${esc(nx.town)})まで 約${nd<1000?Math.round(nd)+'m':(nd/1000).toFixed(1)+'km'} ${mapLink(nx.lat,nx.lon)}<br><span class="sub">${nx.seen?'戦ったことがある相手がいる':'何が生まれるかは撮るまで分からない'}</span>`:'';
   $('nextShop').style.display=nx?'':'none';
-  const tk=nowTimeKey();const fm=lp?mons.filter(m=>m&&m.lat!=null&&!formsOf(m).includes(tk)).map(m=>({m,d:distM(lp.lat,lp.lon,m.lat,m.lon)})).sort((a,b)=>a.d-b.d)[0]:null;
+  const tk=nowTimeKey();const fm=lp?mons.filter(m=>m&&m.lat!=null&&!formsOf(m).includes(tk)).map(m=>({m,d:distM(lp.lat,lp.lon,m.lat,m.lon)})).filter(x=>x.d<3000).sort((a,b)=>a.d-b.d)[0]:null;
   $('formLine').innerHTML=fm?`いま(${LIKE_N[tk]})なら <b>${esc(fm.m.name)}</b> の${LIKE_N[tk]}の姿が見られる: ${esc(fm.m.storeName||fm.m.town)} 約${fm.d<1000?Math.round(fm.d)+'m':(fm.d/1000).toFixed(1)+'km'} ${mapLink(fm.m.lat,fm.m.lon)}`:'';
   $('formLine').style.display=fm?'':'none';
   $('howto').style.display=S.order.length?'none':'';
@@ -1113,7 +1113,7 @@ function renderPrep(){
   $('foeTabs').innerHTML=tabs.map(([k,l])=>`<button class="chip ${prep.tab===k?'on':''}" data-t="${k}">${l}</button>`).join('');
   $('foeTabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{prep.tab=b.dataset.t;prep.foe=null;renderPrep()});
   let list=null,note='';
-  if(prep.tab==='near'){list=prep.foes.near;if(list===null)note='近くの店をさがし中…';else if(list.error)note=list.error;else if(!list.length)note='近くにまだ戦っていない店が見つかりませんでした。';}
+  if(prep.tab==='near'){list=prep.foes.near;if(list===null)note='近くの店をさがし中…';else if(list.error)note=list.error;else if(!list.length)note='近くにコンビニが見つかりませんでした。';}
   if(prep.tab==='mate'){list=S.order.filter(k=>k!==prep.mine).map(k=>S.mons[k]);if(!list.length)note='仲間が2体以上いると練習できます。'}
   if(prep.tab==='walk'){list=walkers()}
   $('foeList').innerHTML=(note?`<div class="notice">${esc(note)}</div>`:'')+(list&&list.length?list.map((m,i)=>{
@@ -1160,7 +1160,7 @@ $('btnStart').onclick=()=>{if(!prep.foe){toast('相手を選んでね');return}s
 function fighter(m,side){return{m,side,hp:m.stats.hp,max:m.stats.hp,atk:m.stats.atk,def:m.stats.def,spd:m.stats.spd,
   guard:0,stun:0,charge:1,cd:m.pers==='medatsu'?1:2,lastSkill:null}}
 function newBattle(me,foe,tac,foeTac,timeKey,rnd){return{L:fighter(me,'L'),R:fighter(foe,'R'),tac,foeTac,timeKey,rnd:rnd||Math.random,
-  turn:0,over:false,winner:null,cheerReady:false,cheerHold:false,cheerLeft:1,gauge:0}}
+  turn:0,over:false,winner:null,cheerReady:false,cheerHold:false,cheerLeft:1,tacLeft:1,gauge:0}}
 function cheerPow(f){return 1.2+1.3*(1-Math.max(0,f.hp)/f.max)}
 function turnOrder(B){const r=B.rnd;const a=B.L.spd*(.85+r()*.3),b=B.R.spd*(.85+r()*.3);return a>=b?[B.L,B.R]:[B.R,B.L]}
 function mood(B,f){return f.m.likeTime===B.timeKey?1.1:1}
@@ -1249,7 +1249,7 @@ function actStep(B,f,t){
     W(hits>1?260:500);
     if(t.hp<=0)break;
   }
-  f.charge=K.t==='charge'?2*boost:1;
+  f.charge=K.t==='charge'?2:1;
   if(K.t==='charge'&&t.hp>0)L(`${n} はポイントをためた(次の攻撃が2倍)`);
   if(t.hp>0){
     if(K.t==='debuff'){t.def=Math.round(t.def*.55);L(`${t.m.name} の守りが下がった`)}
@@ -1262,9 +1262,9 @@ function checkEnd(B,f,t){if(t.hp<=0&&!B.over){B.over=true;B.winner=f}}
 function timeUp(B){if(B.over)return;B.over=true;B.winner=B.L.hp/B.L.max>=B.R.hp/B.R.max?B.L:B.R}
 const MAX_TURN=30;
 // 自動対戦(バランス調べ用。応援なし)
-function simulate(me,foe,tac,foeTac,timeKey,rnd){
+function simulate(me,foe,tac,foeTac,timeKey,rnd,react){
   const B=newBattle(me,foe,tac,foeTac,timeKey,rnd);
-  while(!B.over){B.turn++;for(const f of turnOrder(B)){if(B.over)break;actStep(B,f,f===B.L?B.R:B.L);foeShift(B)}if(B.turn>=MAX_TURN)timeUp(B)}
+  while(!B.over){B.turn++;for(const f of turnOrder(B)){if(B.over)break;actStep(B,f,f===B.L?B.R:B.L);const sh=foeShift(B);if(sh&&react)B.tac=Object.keys(TAC_WIN).find(x=>TAC_WIN[x]===sh)}if(B.turn>=MAX_TURN)timeUp(B)}
   return{win:B.winner===B.L,turns:B.turn,timeUp:B.turn>=MAX_TURN&&B.L.hp>0&&B.R.hp>0};
 }
 /*ENGINE_END*/
@@ -1273,7 +1273,7 @@ function simulate(me,foe,tac,foeTac,timeKey,rnd){
 let B=null,BT=0;
 async function startBattle(me,foe,tac){
   ac();window.FAST=1;const my=++BT;
-  B=newBattle(me,foe,tac,foeTacFor(foe),nowTimeKey());
+  B=newBattle(me,foe,tac,foeTacFor(foe),nowTimeKey());B.tac0=tac;
   show('battle');
   const alive=()=>my===BT&&$('battle').classList.contains('on');
   ['fL','fR'].forEach(i=>{$(i).style.transform='';$(i).style.opacity=''});
@@ -1345,23 +1345,30 @@ async function end(w){
   if(win&&/^walk:/.test(foe.key)&&foe.key.split(':')[1]===todayKey()){S.walkWins=S.walkWins||{};const d=todayKey();S.walkWins[d]=S.walkWins[d]||[];if(!S.walkWins[d].includes(foe.key))S.walkWins[d].push(foe.key);for(const k in S.walkWins)if(k!==d)delete S.walkWins[k];save()}
   if(foe.wild){foe.seen=true;if(S.known&&S.known[foe.key]){S.known[foe.key].seen=true;save()}}
   let extra='';
-  if(foe.wild)extra=`<div class="notice"><b>${esc(foe.name)}</b> は <b>${esc(foe.storeName)}</b>(${esc(foe.town)}・${foe.dist<1000?Math.round(foe.dist)+'m':(foe.dist/1000).toFixed(1)+'km'}先)にいる。お店を撮れば仲間にできる。${mapLink(foe.lat,foe.lon,'地図で見る')}</div>`;
+  {const P=[],N=[],tk=B.timeKey;
+   if(TAC_WIN[B.tac]===B.foeTac)P.push('作戦で読み勝ち');else if(TAC_WIN[B.foeTac]===B.tac)N.push('作戦を読まれた');
+   if(me.likeTime===tk)P.push(`${LIKE_N[tk]}で元気`);if(foe.likeTime===tk)N.push(`相手が${LIKE_N[tk]}で元気`);
+   if(foe.rival===me.chain)P.push(`相手が${me.species}を苦手`);if(me.rival===foe.chain)N.push(`${foe.species}が苦手`);
+   if(B.cheerX)P.push(`応援 ×${B.cheerX.toFixed(1)}`);else if(B.cheerLeft>0)N.push('応援を使わなかった');
+   const A=win?P:N,Z=win?N:P;
+   if(A.length||Z.length)extra+=`<div class="sub" style="text-align:center;margin:4px 0 8px">${A.length?`${win?'勝因':'敗因'}: ${A.join('・')}`:''}${A.length&&Z.length?'<br>':''}${Z.length?`${win?'不利だった点':'よかった点'}: ${Z.join('・')}`:''}</div>`}
+  if(foe.wild)extra+=`<div class="notice"><b>${esc(foe.name)}</b> は <b>${esc(foe.storeName)}</b>(${esc(foe.town)}・${foe.dist<1000?Math.round(foe.dist)+'m':(foe.dist/1000).toFixed(1)+'km'}先)にいる。お店を撮れば仲間にできる。${mapLink(foe.lat,foe.lon,'地図で見る')}</div>`;
   $('resultBox').innerHTML=`<div class="big">${win?'勝った!':'負けた…'}</div><div class="sub">${win?`${esc(me.name)} の ${me.wins}勝目`:'何も失わないよ。作戦を変えてもう一回。'}</div>${extra}
     <button class="btn big" id="rAgain">もう一回</button><div class="row"><button class="btn yel" id="rPrep">相手を変える</button><button class="btn ghost" data-go="home">ホーム</button></div>`;
   $('resultBox').style.display='';
-  const tac=B.tac;
+  const tac=B.tac0||B.tac;
   $('rAgain').onclick=()=>startBattle(me,foe,tac);
   $('rPrep').onclick=()=>{show('prep');renderPrep()};
 }
 function updTac(){if(!B)return;const vs=TAC_WIN[B.tac]===B.foeTac?'<b style="color:#2a9d6f">読み勝ち</b>':TAC_WIN[B.foeTac]===B.tac?'<b style="color:#e0584f">読まれてる</b>':'あいこ';
-  $('tacRow').innerHTML=`<span class="sub">作戦</span>`+Object.keys(TACS).map(k=>`<button class="chip ${B.tac===k?'on':''}" data-t="${k}">${TACS[k].n}</button>`).join('')+`<span class="sub">相手「${TACS[B.foeTac].n}」${vs}</span>`;
-  $('tacRow').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(!B||B.over||B.tac===b.dataset.t)return;B.tac=b.dataset.t;log(`作戦を「${TACS[B.tac].n}」に切りかえた!`);SE.tick();updTac()})}
+  $('tacRow').innerHTML=`<span class="sub">作戦${B.tacLeft>0?'(1回だけ変えられる)':'(変更ずみ)'}</span>`+Object.keys(TACS).map(k=>`<button class="chip ${B.tac===k?'on':''}" data-t="${k}" ${B.tacLeft>0||B.tac===k?'':'disabled style="opacity:.4"'}>${TACS[k].n}</button>`).join('')+`<span class="sub">相手「${TACS[B.foeTac].n}」${vs}</span>`;
+  $('tacRow').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(!B||B.over||B.tac===b.dataset.t||B.tacLeft<=0)return;B.tacLeft--;B.tac=b.dataset.t;log(`作戦を「${TACS[B.tac].n}」に切りかえた!`);SE.tick();updTac()})}
 function updCheer(){if(B&&B.cheerHold)$('btnCheer').textContent=`今だ!撃つ(威力×${cheerPow(B.L).toFixed(1)})`}
 $('btnCheer').addEventListener('pointerdown',e=>{e.preventDefault();if(!B||B.over||B.cheerReady||B.cheerLeft<=0)return;
-  if(B.cheerHold){B.cheerHold=false;B.cheerReady=true;B.cheerLeft--;$('btnCheer').textContent='つぎに必殺技!';SE.ok();setStatus();return}
+  if(B.cheerHold){if(performance.now()-(B.holdAt||0)<700)return;B.cheerHold=false;B.cheerReady=true;B.cheerLeft--;B.cheerX=cheerPow(B.L);$('btnCheer').textContent='つぎに必殺技!';SE.ok();setStatus();return}
   B.gauge=Math.min(100,B.gauge+6);$('gauge').style.width=B.gauge+'%';SE.cheer();
   const b=$('btnCheer');b.style.transform='scale(.97)';setTimeout(()=>b.style.transform='',60);
-  if(B.gauge>=100){B.cheerHold=true;updCheer();$('btnCheer').classList.add('ready');$('gauge').parentNode.classList.add('full');SE.ok()}});
+  if(B.gauge>=100){B.cheerHold=true;B.holdAt=performance.now();updCheer();$('btnCheer').classList.add('ready');$('gauge').parentNode.classList.add('full');SE.ok()}});
 $('btnSpeed').onclick=()=>{window.FAST=window.FAST===1?.45:1;$('btnSpeed').textContent=window.FAST===1?'はやおくり':'ふつうの速さ'};
 
 /* ---------- テストモード ---------- */
