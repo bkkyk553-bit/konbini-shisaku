@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>地図テスト</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="地図テスト"><link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../lib/maplibre-gl.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;font-family:'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif;color:#2a2230;background:#fff8ee;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#map{position:fixed;inset:0}
+#stat{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));background:rgba(255,250,242,.93);border:2px solid #2a2230;border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.6;z-index:5;pointer-events:none}
+#btns{position:fixed;right:12px;bottom:calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:5;align-items:flex-end}
+button{font:inherit;font-weight:700;font-size:14px;border:2.5px solid #2a2230;border-radius:99px;background:#fffaf2;color:#2a2230;padding:12px 16px;box-shadow:0 3px 0 #2a2230}
+button.on{background:#ffc23d}
+#start{position:fixed;inset:0;z-index:20;background:#fff8ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;line-height:1.8;font-size:15px}
+#start button{background:#ff6f61;color:#fff;font-size:18px;padding:16px 30px}
+#msg{position:fixed;left:50%;top:26%;transform:translateX(-50%);background:#2a2230;color:#fff;border-radius:12px;padding:10px 16px;z-index:9;display:none;width:max-content;max-width:80vw;font-size:14px;text-align:center}</style></head><body>
+<div id="map"></div><div id="stat">準備中…</div>
+<div id="btns"><button id="bDemo">歩くふり</button><button id="bNight">夜にする</button><button id="bMe" style="display:none">自分の位置に戻る</button></div>
+<div id="msg"></div>
+<div id="start"><b style="font-size:20px">地図テスト</b><div>影のモンスターが近くに4体います(テスト用で、本物の店の場所ではありません)。<br>外で1〜2分歩いて、マークがついてくるか見てください。</div><button id="go">はじめる</button><div style="font-size:13px">歩きながら画面を見続けないでね</div></div>
+<script src="../lib/maplibre-gl.js"></script><script src="../chizu.js"></script>
+<script>
+const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search);let W,AC,frames=0,fps=0,n=0,lastAcc=null,t0=0,gap=0,walked=0,prev=null,demo=null,st='位置をさがし中',mapErr='';
+const BUD='<svg viewBox="0 0 100 100"><g stroke="#2a2230" stroke-width="5" stroke-linejoin="round"><path d="M28,38 L24,12 L46,28 M72,38 L78,12 L56,28" fill="#ffc23d"/><rect x="18" y="26" width="64" height="62" rx="26" fill="#3cc7a0"/><path d="M32,88 v6 M66,88 v6" stroke-width="9" stroke-linecap="round"/></g><circle cx="46" cy="52" r="5" fill="#2a2230"/><circle cx="70" cy="52" r="5" fill="#2a2230"/><path d="M52,64 q6,6 12,0" fill="none" stroke="#2a2230" stroke-width="4" stroke-linecap="round"/></svg>';
+const SH=['M50,8 C78,40 92,60 86,78 C80,98 20,98 14,78 C8,60 22,40 50,8Z','M20,30 L14,6 L40,20 H60 L86,6 L80,30 Q92,94 50,94 Q8,94 20,30Z'].map(d=>`<svg viewBox="0 0 100 100"><path d="${d}" fill="#3a3340" stroke="#2a2230" stroke-width="5" stroke-linejoin="round"/><text x="50" y="72" text-anchor="middle" font-size="36" font-weight="900" fill="#fff">?</text></svg>`);
+function msg(t){$('msg').textContent=t;$('msg').style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').style.display='none',2600)}
+function ding(){if(!AC)return;[784,1175].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.12;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.32)})}
+function place(lat,lon){[[75,20],[150,110],[110,215],[190,310]].forEach(([d,a],i)=>{const r=a*Math.PI/180;W.setItem('s'+i,lat+d*Math.cos(r)/110570,lon+d*Math.sin(r)/(111320*Math.cos(lat*Math.PI/180)),SH[i%2],'cz-shop',()=>{const it=W.items.get('s'+i);msg(it.in?'円の中!本番ではここで「戦う」「撮る」':'あと '+Math.max(1,Math.round(it.d-60))+'m 近づこう')})})}
+function got(lat,lon,acc,sp){if(!W.got)place(lat,lon);W.setPos(lat,lon,acc,sp);if(prev){const d=czDist(prev.lat,prev.lon,W.tgt.lat,W.tgt.lon);walked+=d}prev={...W.tgt};lastAcc=acc}
+function begin(){
+  $('start').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+  if(!window.maplibregl){msg('地図の部品が読めませんでした');return}
+  try{W=new WalkMap($('map'),{lat:33.8868,lon:130.8826,night:Q.has('night'),meSVG:CZ_ME,buddySVG:BUD,onNear:(k,i)=>{if(i){ding();msg('影が動いた!')}},onFollow:f=>$('bMe').style.display=f?'none':''})}catch(e){mapErr='地図が出せません: '+e.message;stat();return}
+  window.W=W;W.map.on('error',e=>{mapErr=(e.error&&e.error.message||'地図の読み込みエラー').slice(0,60)});
+  if(Q.has('demo')){got(33.8868,130.8826,8,0);st='テスト位置(小倉駅)';$('bDemo').click()}
+  else navigator.geolocation.watchPosition(p=>{if(demo)return;const now=performance.now();if(t0)gap=(now-t0)/1000;t0=now;n++;st='GPS OK';got(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed)},
+    e=>{st=e.code===1?'位置情報が許可されていません':'位置が取れません'},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+  if(navigator.wakeLock){const wl=()=>navigator.wakeLock.request('screen').catch(()=>{});wl();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wl()})}
+  const f=()=>{frames++;requestAnimationFrame(f)};f();setInterval(()=>{fps=frames;frames=0;stat()},1000);
+}
+function stat(){const sa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  $('stat').innerHTML=`${st}${lastAcc!=null?`(ズレ ±${Math.round(lastAcc)}m)`:''}<br>なめらかさ ${fps} / 60<br>位置の更新 ${n}回${gap?`(${gap.toFixed(1)}秒前後)`:''}<br>歩いた ${Math.round(walked)}m<br>${sa?'ホーム画面版':'ブラウザ版'}${mapErr?'<br><b style="color:#d33"></b>':''}`;if(mapErr)$('stat').querySelector('b').textContent=mapErr}
+$('go').onclick=begin;$('bMe').onclick=()=>W.setFollow(true);
+$('bNight').onclick=()=>{const v=!W.o.night;W.setNight(v);$('bNight').textContent=v?'昼にする':'夜にする'};
+$('bDemo').onclick=()=>{if(!W)return;if(demo){clearInterval(demo);demo=null;$('bDemo').classList.remove('on');return}if(!W.got)got(33.8868,130.8826,8,0);$('bDemo').classList.add('on');let a=.3;demo=setInterval(()=>{a+=(Math.random()-.5)*.5;got(W.tgt.lat+1.6*Math.cos(a)/110570,W.tgt.lon+1.6*Math.sin(a)/92000,8,1.6)},1000)};
+if(Q.has('demo'))begin();
+</script></body></html>
