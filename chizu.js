@@ -45,17 +45,18 @@ class WalkMap{
     const m=this.map=new maplibregl.Map({container:el,style:czStyle(this.o.night),center:[o.lon,o.lat],zoom:17.2,pitch:58,bearing:0,minZoom:14.5,maxZoom:18.6,maxPitch:65,
       attributionControl:{compact:true},localIdeographFontFamily:"'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif",pixelRatio:Math.min(2,window.devicePixelRatio||1),fadeDuration:150});
     m.touchZoomRotate.enable({around:'center'});m.scrollZoom.enable({around:'center'});m.touchPitch.disable();
+    m.on('click',e=>{if(this.o.onTap)this.o.onTap(e.lngLat)});
     m.on('dragstart',e=>{if(e.originalEvent)this.setFollow(false)});
     const c=m.getCanvasContainer();const t=e=>{this.touch=e.touches.length};['touchstart','touchend','touchcancel'].forEach(k=>c.addEventListener(k,t,{passive:true}));
     this.meEl=this._el('cz-me',this.o.meSVG);this.budEl=this._el('cz-bud',this.o.buddySVG||'');
     this.budM=this._mk(this.budEl,this.bud);this.meM=this._mk(this.meEl,this.pos);
-    m.on('load',()=>{this.ready=true;this._ring()});
-    this.last=performance.now();const loop=t=>{if(this.dead)return;this._tick(t);requestAnimationFrame(loop)};requestAnimationFrame(loop);
+    m.on('load',()=>{this.ready=true;this._ring()});m.on('style.load',()=>this._ring());
+    this.last=performance.now();const loop=t=>{if(this.dead)return;if(!this.paused)this._tick(t);else this.last=t;requestAnimationFrame(loop)};requestAnimationFrame(loop);
   }
   _el(cls,html){const d=document.createElement('div');d.className='cz-mk '+cls;d.innerHTML='<i class="cz-sh"></i><div class="cz-in">'+html+'</div>';return d}
   _mk(el,p){return new maplibregl.Marker({element:el,anchor:'bottom',subpixelPositioning:true}).setLngLat([p.lon,p.lat]).addTo(this.map)}
   setBuddy(svg){this.budEl.querySelector('.cz-in').innerHTML=svg}
-  setNight(n){if(n===this.o.night)return;this.o.night=n;this.map.setStyle(czStyle(n));this.map.once('styledata',()=>this._ring())}
+  setNight(n){if(n===this.o.night)return;this.o.night=n;this.map.setStyle(czStyle(n))}
   setFollow(f){if(this.follow===f)return;this.follow=f;if(f)this.map.easeTo({center:[this.pos.lon,this.pos.lat],zoom:Math.max(16.6,this.map.getZoom()),pitch:58,duration:500});if(this.o.onFollow)this.o.onFollow(f)}
   /* GPSの値を入れる。立ち止まっているときの細かいゆれは無視する */
   setPos(lat,lon,acc=10,speed=null){
@@ -85,7 +86,7 @@ class WalkMap{
     if(this.ready&&go&&(!this.ringAt||czDist(P.lat,P.lon,this.ringAt.lat,this.ringAt.lon)>.25))this._ring();
     if(go&&this.follow&&!this.touch&&!this.map.isMoving())this.map.jumpTo({center:[P.lon,P.lat]});
     if(!this.chk||t-this.chk>400){this.chk=t;
-      for(const [key,it] of this.items){it.d=czDist(P.lat,P.lon,it.lat,it.lon);const n=it.in?it.d<this.o.radius+8:it.d<=this.o.radius;if(n!==it.in){it.in=n;it.el.classList.toggle('near',n);if(this.o.onNear)this.o.onNear(key,n,it)}}
+      for(const [key,it] of this.items){it.d=czDist(P.lat,P.lon,it.lat,it.lon);it.el.style.setProperty('--s',(it.d<110?1:Math.max(.5,1-(it.d-110)/900)).toFixed(2));const n=it.in?it.d<this.o.radius+8:it.d<=this.o.radius;if(n!==it.in){it.in=n;it.el.classList.toggle('near',n);if(this.o.onNear)this.o.onNear(key,n,it)}}
       if(this.o.onMove)this.o.onMove(P)}
   }
   _face(el,dx,dy){const b=this.map.getBearing()*Math.PI/180,sx=dx*Math.cos(b)-dy*Math.sin(b);if(Math.abs(sx)>1e-7)el.classList.toggle('left',sx<0)}
@@ -93,9 +94,9 @@ class WalkMap{
 }
 const CZ_CSS=`.cz-mk{width:64px;height:72px;pointer-events:none}.cz-mk .cz-in{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
 .cz-mk svg{width:100%;height:auto;display:block;overflow:visible}.cz-sh{position:absolute;left:18%;right:18%;bottom:-4px;height:10px;border-radius:50%;background:rgba(30,20,50,.28)}
-.cz-me{z-index:3}.cz-me .cz-in{padding:0 8px}.cz-bud{width:54px;height:60px;z-index:2}.cz-bud>*{translate:-26px 4px;transition:translate .6s}.cz-bud.rt>*{translate:26px 4px}.cz-mk.left .cz-in svg{transform:scaleX(-1)}
+.cz-me{z-index:5}.cz-me .cz-in{padding:0 8px}.cz-bud{width:54px;height:60px;z-index:2}.cz-bud>*{translate:-26px 4px;transition:translate .6s}.cz-bud.rt>*{translate:26px 4px}.cz-mk.left .cz-in svg{transform:scaleX(-1)}
 .cz-mk.walk .cz-in{animation:czw .42s infinite}@keyframes czw{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
-.cz-shop{pointer-events:auto;cursor:pointer;z-index:1}.cz-shop .cz-in{animation:czb 2.6s ease-in-out infinite}@keyframes czb{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.95)}}
+.cz-shop .cz-in{scale:var(--s,1)}.cz-shop .cz-sh{scale:var(--s,1)}.cz-shop{pointer-events:auto;cursor:pointer;z-index:1}.cz-shop .cz-in{animation:czb 2.6s ease-in-out infinite}@keyframes czb{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.95)}}
 .cz-shop.near{z-index:4}.cz-shop.near .cz-in{animation:czj .7s infinite}@keyframes czj{0%,100%{transform:translateY(0) scale(1.18,1.1)}50%{transform:translateY(-14px) scale(1.1,1.22)}}`;
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:CZ_CSS}));
 /* 歩く自分(オリジナル): つば付き帽子・肩かけカメラ */

@@ -217,8 +217,38 @@ img{-webkit-touch-callout:none}
   transform:rotate(-5deg);box-shadow:0 3px 8px rgba(0,0,0,.25);opacity:0;transition:opacity .4s}
 .pchip.show{opacity:1}
 .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;
-  font-size:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
+  font-size:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:88vw}
 .toast.show{opacity:1}
+
+/* 地図のホーム */
+#mapHome{position:fixed;inset:0;z-index:5;visibility:hidden;background:#fdf0dc;overflow:hidden}
+body:not(.map) #mapHome *{visibility:hidden!important}body.map #mapHome{visibility:visible}body.map #app{visibility:hidden}
+#mapHome.ngt{background:#2b2850}
+#mapBox{position:absolute;inset:0}
+.mh-top{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;z-index:3}
+.mh-chip{border:2.5px solid var(--ink);background:#fffaf2;border-radius:99px;padding:9px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);box-shadow:0 3px 0 var(--ink);touch-action:manipulation}
+.mh-chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.mh-tip{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:2;background:rgba(42,34,48,.86);color:#fff;border-radius:14px;padding:7px 14px;font-size:13px;line-height:1.5;text-align:center;width:max-content;max-width:86vw;pointer-events:none;transition:opacity .4s}
+.mh-tip:empty{opacity:0}
+#mhMe{position:absolute;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:3}
+.mh-bar{position:absolute;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;gap:22px;z-index:3;pointer-events:none}
+.mh-bar button{pointer-events:auto;font:inherit;font-weight:800;color:var(--ink);border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation}
+.mh-bar button:active{transform:translateY(3px)}
+.mh-b{width:68px;height:68px;border-radius:22px;font-size:12px;box-shadow:0 4px 0 var(--ink)}.mh-b span{font-size:22px;line-height:1.2}
+.mh-b.dex{background:#8fe3c8}.mh-b.fight{background:#ffd76b}
+.mh-shoot{width:98px;height:98px;border-radius:50%;background:var(--c2);color:#fff!important;font-size:15px;box-shadow:0 5px 0 var(--ink)}.mh-shoot span{font-size:32px;line-height:1.15}
+.mh-shoot.hot{animation:mhhot .7s ease-in-out infinite alternate}@keyframes mhhot{to{box-shadow:0 5px 0 var(--ink),0 0 0 12px rgba(255,194,61,.55)}}
+#mhCard{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;z-index:6;background:#fffaf2;border:3px solid var(--ink);border-radius:22px;padding:14px 16px;transform:translateY(130%);transition:transform .25s}
+#mhCard.on{transform:none}
+#mhCard .hd{display:flex;gap:12px;align-items:center}#mhCard .hd svg{width:76px;height:76px;flex:none}#mhCard .btn{margin:10px 0 0;padding:14px 8px;font-size:16px}#mhCard .btn:disabled{opacity:.4}
+#mhCard .x{position:absolute;right:8px;top:8px;border:0;background:none;font-size:20px;padding:8px 12px;color:var(--sub)}
+#mhStart{position:absolute;inset:0;z-index:10;background:linear-gradient(#fff8ee 0 60%,#ffe3b8);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;gap:12px;line-height:1.8;font-size:15px;color:var(--ink)}
+#mhStart.on{display:flex}#mhStart svg{width:150px;height:auto}
+.cz-shop .sg{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);width:30px;height:9px;border:2px solid var(--ink);border-radius:4px}
+.cz-shop .up{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:18px}
+.ngt .cz-shop .cz-sh{left:0;right:0;height:18px;bottom:-8px;background:radial-gradient(closest-side,rgba(255,226,130,.85),rgba(255,226,130,0))}
+.cz-shop.own .cz-in{animation-duration:3.4s}
+.hidfind{background:#e4dcff;border:2.5px solid #7a5ce0;border-radius:14px;padding:10px 14px;line-height:1.7;color:var(--ink);font-size:14px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -227,7 +257,7 @@ img{-webkit-touch-callout:none}
 
 <!-- ホーム -->
 <section class="screen on" id="home">
-  <div class="row" style="align-items:center"><h1 style="flex:1">コンビニモンスター</h1><button class="chip" id="btnMute" style="flex:none">🔈 音あり</button></div>
+  <div class="row" style="align-items:center"><h1 style="flex:1;font-size:18px;white-space:nowrap">コンビニモンスター</h1><button class="chip" id="btnMap" style="flex:none">🗺 地図</button><button class="chip" id="btnMute" style="flex:none">🔈 音あり</button></div>
   <div class="sub">コンビニの外観を撮ると、その店だけのモンスターが生まれる。</div>
   <div class="homehero" id="homeHero"></div>
   <div class="counter"><div>仲間 <b id="cntMon">0</b></div><div>近くのまだの店 <b id="cntShop">0</b></div><div>勝ち <b id="cntWin">0</b></div></div>
@@ -324,12 +354,22 @@ img{-webkit-touch-callout:none}
   <img class="pchip" id="pchip" alt="">
   <div id="flash"></div>
 </div>
+<!-- 地図のホーム(chizu_home.js) -->
+<div id="mapHome">
+  <div id="mapBox"></div>
+  <div class="mh-top"><button class="mh-chip" id="mhCount"></button><span style="flex:1"></span><button class="mh-chip" id="mhMute"></button><button class="mh-chip" id="mhList">☰</button></div>
+  <div class="mh-tip" id="mhTip"></div>
+  <button class="mh-chip" id="mhMe" style="display:none">◎ 自分の位置</button>
+  <div class="mh-bar"><button class="mh-b dex" id="mhDex"><span>📖</span>図鑑</button><button class="mh-shoot" id="mhShoot"><span>📷</span>撮る</button><button class="mh-b fight" id="mhFight"><span>⚔️</span>戦う</button></div>
+  <div id="mhCard"></div>
+  <div id="mhStart"></div>
+</div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="image/*" capture="environment" style="display:none">
 
 <script>
 'use strict';
-const VER='v14';
+const VER='v15';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -434,6 +474,7 @@ const SKILLS={
   shinadashi:{n:'品出しラッシュ',t:'multi',p:0.5,hits:4,d:'4回つづけて当てる'},
   copy:{n:'コピー機',t:'copy',p:1.2,d:'相手の技をまねて返す'},
   soft:{n:'ソフトクリーム旋風',t:'dmg',p:1.75,d:'ぐるぐる回って体当たり'},
+  zaiko:{n:'まぼろしの在庫',t:'dmg',p:1.6,crit:.2,d:'棚に無いはずの物が降ってくる。かくれ店の子だけの技'},
   denki:{n:'公共料金スマッシュ',t:'dmg',p:1.4,crit:.3,d:'会心が出やすい一撃'},
 };
 const CHAIN_SKILLS={seven:['drip','karaage','nebiki','point','denki'],lawson:['bag','atm','ice','nikuman','copy'],
@@ -473,12 +514,13 @@ function makeMonster(store){
   else if(/coffee/i.test(tg.cuisine||'')||tg['drink:coffee']==='yes'){skillK='drip';skillWhy='コーヒーが自慢の店だから'}
   const normal=NORMAL_BY_MOUTH[g.mouth];
   // 能力
-  let rare=0; if(store.chain==='jimoto')rare+=2; if(store.special)rare+=1; if(store.unmapped)rare+=1;
+  let rare=0; if(store.chain==='jimoto')rare+=2; if(store.special)rare+=1;
   const hr=store.hour; const night=(hr>=22||hr<5);
   if(hr>=0&&hr<4)rare+=1;
   // 店ごとの隠しレア(行ってみないと分からない。別の乱数なので見た目は変わらない)
   const lx=/^walk:/.test(store.key)?1:rngFrom(hashStr(store.key+'#luck'))();
   rare+= lx<.02?3 : lx<.09?2 : lx<.33?1 : 0;
+  if(store.unmapped){rare=lx<.15?3:2;skillK='zaiko';skillWhy='かくれ店の子だから'} // 地図にない店=かくれ店: 必ず★3以上
   rare=Math.min(3,rare);
   if(lx<.02)g.shiny=true;
   const budget=170+rare*9;
@@ -496,7 +538,7 @@ function makeMonster(store){
     storeName:store.storeName||'',unmapped:!!store.unmapped,special:!!store.special,night,
     pers:persK,end,skill:skillK,skillWhy,normal,stats:st,rare,likeTime,rival,g,lat:store.lat,lon:store.lon,hour:hr};
 }
-function rareWhy(m){const w=[];if(m.chain==='jimoto')w.push('地元チェーン');if(m.special)w.push('めずらしい場所');if(m.unmapped)w.push('地図にない店');if(m.hour>=0&&m.hour<4)w.push('真夜中');
+function rareWhy(m){const w=[];if(m.chain==='jimoto')w.push('地元チェーン');if(m.special)w.push('めずらしい場所');if(m.unmapped)return['かくれ店'];if(m.hour>=0&&m.hour<4)w.push('真夜中');
   if(m.key&&!/^walk:/.test(m.key)){const lx=rngFrom(hashStr(m.key+'#luck'))();if(lx<.33)w.push(lx<.02?'大当たりの店!':'当たりの店')}return w}
 function hexOrHsl(c){if(c[0]==='#')return hexToHsl(c);const m=c.match(/[\d.]+/g).map(Number);return m}
 
@@ -534,9 +576,9 @@ function monSVG(m,opt={}){
     {d:'M100,74 C150,74 164,110 164,140 C164,166 138,175 100,175 C62,175 36,166 36,140 C36,110 50,74 100,74 Z',top:76,w:62},
     {d:'M54,172 Q38,170 42,146 Q30,124 50,108 Q48,80 76,76 Q88,56 112,64 Q138,54 148,80 Q170,92 160,118 Q172,142 152,172 Z',top:62,w:56},
   ];
-  const B=bodies[g.body];
+  const B=bodies[g.body],mb=m.unmapped&&!opt.sil; // mb=かくれ店の「まぼろし」の姿
   let s=`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}c"><path d="${B.d}"/></clipPath>`+
-    `<radialGradient id="${id}g" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${lighten(c1,14)}"/><stop offset="1" stop-color="${c1}"/></radialGradient></defs>`;
+    `<radialGradient id="${id}g" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${lighten(c1,mb?26:14)}"/>${mb?`<stop offset=".45" stop-color="${hsl(hexOrHsl(c1)[0]+70,70,72)}"/><stop offset=".75" stop-color="${hsl(hexOrHsl(c1)[0]+150,65,70)}"/>`:""}<stop offset="1" stop-color="${mb?hsl(hexOrHsl(c1)[0]+230,55,60):c1}"/></radialGradient></defs>`;
   if(m.rare>=2&&!opt.sil&&!opt.noBg){s+=`<g opacity=".8">`+[[28,40],[172,52],[160,150],[36,140],[100,22]].map(([x,y],i)=>`<path d="M${x},${y-7} L${x+2},${y-2} L${x+7},${y} L${x+2},${y+2} L${x},${y+7} L${x-2},${y+2} L${x-7},${y} L${x-2},${y-2}Z" fill="${m.rare>=3?'#ffcf33':'#fff'}" stroke="${O}" stroke-width="1.5"/>`).join('')+`</g>`}
   if(tod==='morning'&&!opt.sil&&!opt.noBg){s+=`<g stroke="${O}" stroke-width="2"><circle cx="166" cy="40" r="10" fill="#ffe680"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${166+Math.cos(a*Math.PI/180)*14}" y1="${40+Math.sin(a*Math.PI/180)*14}" x2="${166+Math.cos(a*Math.PI/180)*19}" y2="${40+Math.sin(a*Math.PI/180)*19}" stroke-linecap="round"/>`).join('')}</g>`}
   if(tod==='evening'&&!opt.sil&&!opt.noBg){s+=`<path d="M150,48 a16,16 0 0,1 32,0 Z" fill="#ff9a4d" stroke="${O}" stroke-width="2"/><line x1="144" y1="48" x2="188" y2="48" stroke="${O}" stroke-width="2" stroke-linecap="round"/>`}
@@ -620,6 +662,7 @@ function monSVG(m,opt={}){
     if(g.trait==='star')s+=`<path d="M${100+ex+12},${ey+11} l3,6 l7,1 l-5,5 l1,7 l-6,-3 l-6,3 l1,-7 l-5,-5 l7,-1Z" fill="#ffcf33" stroke="${O}" stroke-width="2"/>`;
     if(g.trait==='cap')s+=`<path d="M62,${T+14} Q100,${T-34} 138,${T+14}Z" fill="${c2}" stroke="${O}" stroke-width="${SW}"/><path d="M120,${T+12} Q150,${T+6} 160,${T+16} Q140,${T+22} 120,${T+18}Z" fill="${darken(c2,12)}" stroke="${O}" stroke-width="3.5"/>`;
     if(g.trait==='hair')s+=`<path d="M100,${T+2} Q90,${T-24} 108,${T-30} Q122,${T-30} 116,${T-16} Q112,${T-8} 104,${T-14}" fill="none" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`;
+    if(mb)s+=`<g transform="translate(0,${Math.max(16,T-34)})"><ellipse cx="100" cy="0" rx="33" ry="10" fill="none" stroke="#fff3b0" stroke-width="17" opacity=".55"/><ellipse cx="100" cy="0" rx="33" ry="10" fill="none" stroke="${O}" stroke-width="11"/><ellipse cx="100" cy="0" rx="33" ry="10" fill="none" stroke="#fffde8" stroke-width="5.500"/><rect x="92" y="5" width="16" height="9" rx="2" fill="#c9ccd6" stroke="${O}" stroke-width="2.5"/></g>`;
   }else{
     s+=`<text x="100" y="128" font-size="44" font-weight="900" text-anchor="middle" fill="#fff" opacity=".85">?</text>`;
   }
@@ -679,7 +722,7 @@ const SE={
 };
 
 /* ---------- 画面 ---------- */
-function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));window.scrollTo(0,0);if(id==='home')renderHome()}
+function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));window.scrollTo(0,0);if(id==='home')renderHome();if(window.MapHome)MapHome.onShow(id)}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms*(window.FAST||1)));
@@ -722,6 +765,7 @@ const DBG_LOCS=[
   ['小倉駅',33.8868,130.8826],['門司港駅',33.9461,130.9617],['黒崎駅',33.8665,130.7660],['戸畑駅',33.9024,130.8200],
   ['八幡駅',33.8636,130.7987],['北九州空港',33.8459,131.0349],['天神(福岡)',33.5911,130.3990],['新宿駅',35.6896,139.7006]];
 function getPos(){
+  {const p=window.MapHome&&MapHome.pos();if(p)return Promise.resolve(p)}
   if(DEBUG){const v=$('dbgLoc').value;if(v!=='gps'){const L=DBG_LOCS[+v];return Promise.resolve({lat:L[1]+(Math.random()-.5)*.0004,lon:L[2]+(Math.random()-.5)*.0004,acc:15})}}
   return new Promise((res,rej)=>{
     if(!navigator.geolocation)return rej(new Error('この端末では位置情報が使えません'));
@@ -770,11 +814,14 @@ async function lookAround(lat,lon,radius,placeR,onTry){
 }
 
 function mapLink(lat,lon,t='地図'){return `<a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${(+lat).toFixed(6)},${(+lon).toFixed(6)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${t}</a>`}
+function keepTags(t){const o={};for(const k of['atm','cuisine','drink:coffee','opening_hours'])if(t&&t[k])o[k]=t[k];return o}
 function rareHint(c){return c.special||c.chain==='jimoto'}
 function rememberKnown(a,pos){
   S.known=S.known||{};let n=0;
+  const hid=S.order.map(k=>S.mons[k]).filter(m=>m&&m.unmapped&&m.lat!=null);
   for(const c of a.stores){const key='osm:'+c.id;if(S.mons[key])continue;
-    if(!S.known[key])n++;const old=S.known[key]||{};delete S.known[key];S.known[key]={chain:c.chain,storeName:storeLabel(c),town:townOf(a.places,c.lat,c.lon)||a.ward,ward:old.ward||a.ward,lat:c.lat,lon:c.lon,special:isSpecialPlace(c.tags),seen:old.seen||false}}
+    if(hid.some(m=>m.chain===c.chain&&distM(c.lat,c.lon,m.lat,m.lon)<40)){delete S.known[key];continue} // もう自分で見つけた店
+    if(!S.known[key])n++;const old=S.known[key]||{};delete S.known[key];S.known[key]={chain:c.chain,storeName:storeLabel(c),town:townOf(a.places,c.lat,c.lon)||a.ward,ward:old.ward||a.ward,lat:c.lat,lon:c.lon,special:isSpecialPlace(c.tags),seen:old.seen||false,tags:keepTags(c.tags)}}
   if(pos)S.lastPos={lat:pos.lat,lon:pos.lon,at:Date.now()};
   const ks=Object.keys(S.known);if(ks.length>400){const drop=ks.filter(k=>!S.known[k].seen).concat(ks.filter(k=>S.known[k].seen));drop.slice(0,ks.length-400).forEach(k=>delete S.known[k])}
   save();return n;
@@ -875,6 +922,13 @@ async function judge(file){
       $('jMsg').innerHTML='<b>看板の合う店が近くに何軒かある!</b> 撮ったのはどの店?';
       $('jPick').innerHTML='<div>'+uniq.slice(0,4).map((c,i)=>`<button class="btn small ${i?'ghost':''}" data-i="${i}">${esc(storeLabel(c))}(${Math.round(c.d)}m)${S.mons['osm:'+c.id]?' ・仲間にいる':''}</button>`).join('')+'</div>';
       $('jPick').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>birth(mk(uniq[+b.dataset.i]),photo));return}
+    // 近くの店とは別のチェーンの看板が写っている → 地図にない店(かくれ店)
+    const other=bigRanks(A.f).filter(r=>r.pass&&!cands.some(c=>c.chain===r.k));
+    if(!hit&&other.length){setCheck('jSign','別の店の看板!','ok');return hiddenPick(other[0].k)}
+    if(hit&&!skip&&hit.c.d>80&&(pos.acc||30)<=40){setCheck('jSign','OK','ok');SE.ok();const c=hit.c;
+      $('jMsg').innerHTML=`<b>${esc(storeLabel(c))} は ${Math.round(c.d)}m 先のはず…</b> 撮ったのはどっち?`;
+      $('jPick').innerHTML=`<button class="btn small" id="jSame">${esc(storeLabel(c))}(${Math.round(c.d)}m)</button><button class="btn small ghost" id="jHid">目の前の、地図にない店</button>`;
+      $('jSame').onclick=()=>birth(mk(c),photo);$('jHid').onclick=()=>hiddenPick(c.chain);return}
     if(!hit){setCheck('jSign','見えない','ng');SE.ng();
       setTimeout(()=>$('jMsg').insertAdjacentHTML('beforeend',colorReport(A.f)),0);
       return fail(`近くに ${storeLabel(cands[0])} があるけど、写真から看板が確認できなかった。看板を大きく写してもう一度。`,true)}
@@ -883,24 +937,33 @@ async function judge(file){
     const store=mk(c);
     await sleepR(700);if(!alive())return;return birth(store,photo);
   }
-  // 地図に載っていない
-  setCheck('jShop','地図にない','wait');
-  const ranks=['seven','lawson','famima','ministop'].map(k=>({k,...signScore(k,A.f)})).sort((a,b)=>b.score-a.score);
-  const ok=ranks.filter(r=>r.pass||skip);
+  // 地図に載っていない = かくれ店
+  setCheck('jShop','地図にない!','wait');
+  const ranks=bigRanks(A.f);const ok=ranks.filter(r=>r.pass||skip);
   if(!ok.length){setCheck('jSign','見えない','ng');SE.ng();fail('近くにコンビニが見つからず、看板も確認できなかった。',true);$('jMsg').insertAdjacentHTML('beforeend',colorReport(A.f));return}
-  setCheck('jSign','それっぽい','ok');SE.ok();
-  $('jMsg').innerHTML='<b>地図に載っていない店かも!</b> 見つけたらレア度が上がります。どの店?';
-  $('jPick').innerHTML='<div class="chainpick">'+['seven','lawson','famima','ministop','jimoto','nora'].map(k=>
-    `<button class="btn small ${ok[0].k===k?'':'ghost'}" data-ch="${k}">${CHAINS[k].label}</button>`).join('')+'</div>';
-  $('jPick').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{
-    const ch=b.dataset.ch;const gl=Math.round(pos.lat*2000)/2000,go=Math.round(pos.lon*2000)/2000;
-    const near=S.order.map(k=>S.mons[k]).find(m=>m.unmapped&&m.chain===ch&&m.lat!=null&&distM(pos.lat,pos.lon,m.lat,m.lon)<60);
-    if(near)return birth({key:near.key},photo);
-    const store={key:`grid:${ch}:${gl.toFixed(4)},${go.toFixed(4)}`,chain:ch,storeName:CHAINS[ch].label+'(地図にない店)',
-      town:townOf(around.places,pos.lat,pos.lon)||around.ward,ward:around.ward,tags:{},special:false,unmapped:true,hour,photoHue:A.hue,photoSat:A.sat,lat:pos.lat,lon:pos.lon};
-    birth(store,photo);
-  });
+  setCheck('jSign','それっぽい','ok');hiddenPick(ok[0].k);
+
+  function hiddenPick(top){
+    SE.ok();setTimeout(()=>SE.rare(),180);setCheck('jShop','かくれ店!','ok');
+    $('jMsg').innerHTML='<div class="hidfind"><b>🚩 かくれ店を発見!</b><br>地図にない店には、まぼろしの子がいる。どの店?</div>';
+    $('jPick').innerHTML='<div class="chainpick">'+['seven','lawson','famima','ministop','jimoto','nora'].map(k=>
+      `<button class="btn small ${top===k?'':'ghost'}" data-ch="${k}">${CHAINS[k].label}</button>`).join('')+'</div>';
+    $('jPick').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{
+      const ch=b.dataset.ch;const gl=Math.round(pos.lat*2000)/2000,go=Math.round(pos.lon*2000)/2000;
+      const near=S.order.map(k=>S.mons[k]).find(m=>m.unmapped&&m.chain===ch&&m.lat!=null&&distM(pos.lat,pos.lon,m.lat,m.lon)<60);
+      if(near)return birth({key:near.key},photo);
+      // 少し離れたところに同じチェーンの地図の店があれば、そちらでないか確かめる
+      const far=Object.entries(S.known||{}).concat(S.order.filter(k=>/^osm:/.test(k)).map(k=>[k,S.mons[k]])).filter(([k,o])=>o&&o.chain===ch&&o.lat!=null).map(([k,o])=>({k,o,d:distM(pos.lat,pos.lon,o.lat,o.lon)})).filter(x=>x.d<160).sort((x,y)=>x.d-y.d)[0];
+      if(far&&!b.dataset.sure){$('jMsg').innerHTML=`<b>${Math.round(far.d)}m 先に地図の ${esc(far.o.storeName)} がある。</b> 撮ったのはどっち?`;
+        $('jPick').innerHTML=`<button class="btn small" id="jSame">その ${esc(far.o.storeName)}</button><button class="btn small ghost" id="jHid">目の前の、地図にない店</button>`;
+        $('jSame').onclick=()=>birth({key:far.k,chain:ch,storeName:far.o.storeName,town:far.o.town,ward:far.o.ward,tags:far.o.tags||{},special:far.o.special,unmapped:false,hour,photoHue:A.hue,photoSat:A.sat,lat:far.o.lat,lon:far.o.lon},photo);
+        $('jHid').onclick=()=>{b.dataset.sure=1;b.onclick()};return}
+      birth({key:`grid:${ch}:${gl.toFixed(4)},${go.toFixed(4)}`,chain:ch,storeName:CHAINS[ch].label+'(かくれ店)',
+        town:townOf(around.places,pos.lat,pos.lon)||around.ward,ward:around.ward,tags:{},special:false,unmapped:true,hour,photoHue:A.hue,photoSat:A.sat,lat:pos.lat,lon:pos.lon},photo);
+    });
+  }
 }
+function bigRanks(f){return['seven','lawson','famima','ministop'].map(k=>({k,...signScore(k,f)})).sort((a,b)=>b.score-a.score)}
 function storeLabel(c){const t=c.tags;return(t['name:ja']||t.name||CHAINS[c.chain].label)+(t.branch?' '+t.branch:'')}
 let JT=0;
 function fail(msg,retry){
@@ -932,6 +995,7 @@ async function birth(store,photo){
     window.FAST=1;
     const m=makeMonster(store);
     m.caughtAt=Date.now();m.wins=0;m.losses=0;m.visits=1;m.no=(S.nextNo=(S.nextNo||S.order.length)+1);
+    if(m.unmapped)m.hid=S.order.filter(k=>S.mons[k]&&S.mons[k].unmapped).length+1;
     NEWP={key:m.key,...newParts(m)};
     await hatchShow(m,photo);
     if(!S.order.includes(m.key))S.order.push(m.key);
@@ -973,7 +1037,7 @@ function hatchShow(m,photo){
         fl.style.transition='opacity .6s';fl.style.opacity=0;
         SE.born(m.chain,m.rare);
         await sleepR(700);
-        HC.innerHTML=`<div class="sub" style="color:inherit">${esc(m.town)}生まれの ${esc(m.species)}</div><div style="font-weight:700">${esc(epithet(m))}</div><div class="hn">${esc(m.name)}</div><div class="hs" id="hcStars"></div>${m.rare?`<div class="sub" style="color:inherit">★の理由: ${rareWhy(m).join('・')}</div>`:(!S.order.length?'<div class="sub" style="color:inherit">★は店によってちがう。当たりの店もある</div>':'')}`+
+        HC.innerHTML=`<div class="sub" style="color:inherit">${m.unmapped?`<b>かくれ店 第${m.hid||1}号 発見!</b><br>`:""}${esc(m.town)}生まれの ${m.unmapped?"まぼろしの ":""}${esc(m.species)}</div><div style="font-weight:700">${esc(epithet(m))}</div><div class="hn">${esc(m.name)}</div><div class="hs" id="hcStars"></div>${m.rare?`<div class="sub" style="color:inherit">★の理由: ${rareWhy(m).join('・')}</div>`:(!S.order.length?'<div class="sub" style="color:inherit">★は店によってちがう。当たりの店もある</div>':'')}`+
           `${m.g.shiny?'<div style="font-weight:900;color:#e0a800">✨色ちがい!</div>':''}<div class="sub" style="color:inherit;margin-top:4px">${OMEN_PAST[m.pers]?`${OMEN_PAST[m.pers]} → <b>${PERS[m.pers].n}</b>だった! `:''}特徴: <b>${(TRAITS.find(t=>t.k===m.g.trait)||{n:'?'}).n}</b></div><div class="hl">「${esc(say(m,'start'))}」</div>${(()=>{const n=[];if(NEWP&&NEWP.pers)n.push('性格「'+PERS[m.pers].n+'」');if(NEWP&&NEWP.trait)n.push('特徴「'+(TRAITS.find(t=>t.k===m.g.trait)||{n:'?'}).n+'」');if(NEWP&&NEWP.skill)n.push('技「'+SKILLS[m.skill].n+'」');return n.length?`<div class="sub" style="color:inherit;margin:6px auto;max-width:300px;white-space:normal;line-height:1.6"><span class="newst">NEW!</span> はじめての${n.join('・')}</div>`:''})()}<button class="btn big" id="hcOk">仲間にする</button>`;
         HC.classList.add('show');
         const okP=new Promise(r=>{$('hcOk').onclick=()=>{$('hcOk').textContent='登録中…';$('hcOk').disabled=true;r()};if(window.AUTOTEST&&!Q.has('hold'))setTimeout(r,2400)});
@@ -1006,7 +1070,7 @@ function cardHTML(m,fresh){
     <div class="sub reveal" style="text-align:center;font-weight:700">${esc(epithet(m))}</div>
     <div class="mname reveal">${esc(m.name)}</div>
     <div class="stars reveal">${'★'.repeat(m.rare+1)}${'☆'.repeat(3-m.rare)}</div>${m.rare&&rareWhy(m).length?`<div class="sub reveal" style="text-align:center">★の理由: ${rareWhy(m).join('・')}</div>`:''}
-    <div class="tags reveal"><span class="tag">${esc(m.species)}</span><span class="tag">${CHAINS[m.chain].label}</span><span class="tag">${formsOf(m).length>=4?'🕐 ':''}姿 ${formsOf(m).length}/4</span>${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?'<span class="tag">地図にない店で発見</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}${m.g.shiny?'<span class="tag" style="background:#ffe9a8">✨色ちがい</span>':''}</div>
+    <div class="tags reveal"><span class="tag">${esc(m.species)}</span><span class="tag">${CHAINS[m.chain].label}</span><span class="tag">${formsOf(m).length>=4?'🕐 ':''}姿 ${formsOf(m).length}/4</span>${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?`<span class="tag" style="background:#e4dcff">🚩 かくれ店 第${m.hid||1}号</span>`:''}${m.special?'<span class="tag">めずらしい場所</span>':''}${m.g.shiny?'<span class="tag" style="background:#ffe9a8">✨色ちがい</span>':''}</div>
     <dl class="info">
       <div class="reveal"><dt>性格</dt><dd>${P.n}${NEWP&&NEWP.key===m.key&&NEWP.pers?'<span class="newst">NEW!</span>':''} <span class="sub">… ${P.d}</span></dd></div>
       <div class="reveal"><dt>ひとつだけの特徴</dt><dd>${T.n}${m.g.trait==='nobori'?`(${m.g.nobori})`:''}${NEWP&&NEWP.key===m.key&&NEWP.trait?'<span class="newst">NEW!</span>':''}</dd></div>
@@ -1032,8 +1096,10 @@ async function renderDetail(m,opt={}){
   else{const mon=$('detailCard').querySelector('.mon');mon.style.cursor='pointer';mon.onclick=()=>toast('朝・昼・夕方・夜にこの店を撮ると、別の姿が見られる')}
   $('detailBtns').innerHTML=`<button class="btn big" id="dFight">この子で戦う</button>`+
     (opt.again&&opt.photo?`<button class="btn ghost" id="dPhoto">図鑑の写真をいまの写真にする</button>`:'')+
+    `<button class="btn ghost" id="dBud"></button>`+
     `<div class="row"><button class="btn mint" data-go="dex">図鑑</button><button class="btn ghost" data-go="home">ホーム</button></div>`;
   $('dFight').onclick=()=>openPrep(m.key);
+  const bd=()=>{const on=S.buddy===m.key;$('dBud').textContent=on?'🐾 いっしょに歩いています':'🐾 この子をつれて歩く'};bd();$('dBud').onclick=()=>{S.buddy=m.key;save();bd();SE.ok();toast(m.name+' が地図でついてくるよ')};
   if($('dPhoto'))$('dPhoto').onclick=async()=>{await savePhoto(m,opt.photo);save();toast('写真を入れかえました');renderDetail(m)};
   document.querySelectorAll('#detailCard details:not([open]) .reveal').forEach(e=>e.classList.add('show'));
   const rs=[...document.querySelectorAll('#detailCard .reveal')].filter(e=>!e.closest('details:not([open])'));
@@ -1047,11 +1113,11 @@ $('btnDex').onclick=()=>{show('dex');renderDex();EXP=null;prepExport().catch(()=
 function renderDex(){
   const mons=S.order.map(k=>S.mons[k]);
   const chains=['seven','lawson','famima','ministop','jimoto','nora'];
-  const fs=[['all','ぜんぶ '+mons.length],['area','地域別']].concat(chains.map(k=>[k,CHAINS[k].sp+' '+mons.filter(m=>m.chain===k).length]));
+  const fs=[['all','ぜんぶ '+mons.length],['area','地域別'],['hid','🚩かくれ店 '+mons.filter(m=>m.unmapped).length]].concat(chains.map(k=>[k,CHAINS[k].sp+' '+mons.filter(m=>m.chain===k).length]));
   $('dexFilters').innerHTML=fs.map(([k,l])=>`<button class="chip ${dexFilter===k?'on':''}" data-f="${k}">${l}</button>`).join('');
   $('dexFilters').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{dexFilter=b.dataset.f;renderDex()});
   if(!mons.length&&!Object.keys(S.known||{}).length){$('dexBody').innerHTML='<div class="notice">まだ仲間がいません。コンビニを撮りに行こう。</div>';return}
-  const cell=m=>`<div class="cell" data-k="${esc(m.key)}">${monSVG(m)}<div class="n">${m.no?`<span class="sub">${String(m.no).padStart(3,'0')}</span> `:''}${esc(m.name)}</div><div class="t">${esc(m.town)}</div><div class="s">${formsOf(m).length>=4?'🕐':''}${m.g.shiny?'✨':''}${'★'.repeat(m.rare+1)}</div></div>`;
+  const cell=m=>`<div class="cell" data-k="${esc(m.key)}">${monSVG(m)}<div class="n">${m.no?`<span class="sub">${String(m.no).padStart(3,'0')}</span> `:''}${esc(m.name)}</div><div class="t">${esc(m.town)}</div><div class="s">${formsOf(m).length>=4?'🕐':''}${m.unmapped?'🚩':''}${m.g.shiny?'✨':''}${'★'.repeat(m.rare+1)}</div></div>`;
   const known=Object.entries(S.known||{}).filter(([k])=>!S.mons[k]);
   const lp=S.lastPos;
   const ucell=([k,c])=>{const sh=makeMonster({key:k,chain:c.chain,town:c.town,ward:c.ward,tags:{},hour:12,special:c.special});sh.night=false;sh.g.shiny=false;
@@ -1065,9 +1131,9 @@ function renderDex(){
     for(const a of Object.keys(by)){const t=by[a].c.length+by[a].u.length;
       html+=`<div class="sectionT">${esc(a)} ${by[a].c.length} / ${t}店${by[a].c.length&&by[a].c.length===t?' コンプ!':''}</div><div class="grid">${by[a].c.map(cell).join('')}${by[a].u.map(ucell).join('')}</div>`}
   }else{
-    const list=dexFilter==='all'?mons:mons.filter(m=>m.chain===dexFilter);
+    const list=dexFilter==='all'?mons:dexFilter==='hid'?mons.filter(m=>m.unmapped):mons.filter(m=>m.chain===dexFilter);
     const ul=(dexFilter==='all'?known:known.filter(e=>e[1].chain===dexFilter)).sort((x,y)=>lp?distM(lp.lat,lp.lon,x[1].lat,x[1].lon)-distM(lp.lat,lp.lon,y[1].lat,y[1].lon):0);
-    html+=list.length?`<div class="grid">${list.slice().reverse().map(cell).join('')}</div>`:'<div class="notice">この種族はまだいません。</div>';
+    html+=list.length?`<div class="grid">${list.slice().reverse().map(cell).join('')}</div>`:dexFilter==='hid'?'<div class="notice">まだ見つけていません。地図に影のいないコンビニを見つけたら、撮ってみよう。必ず★3以上の「まぼろし」の子が生まれます。</div>':'<div class="notice">この種族はまだいません。</div>';
     if(ul.length)html+=`<div class="sectionT">近所でまだ見つけていない店(${ul.length})</div><div class="grid">${ul.slice(0,30).map(ucell).join('')}</div>`;
   }
   $('dexBody').innerHTML=html;
@@ -1115,10 +1181,11 @@ $('btnFight').onclick=()=>openPrep();
 $('btnScan').onclick=()=>{ac();scanNear()};
 function updMute(){$('btnMute').textContent=S.mute?'🔇 音なし':'🔈 音あり'}
 $('btnMute').onclick=()=>{S.mute=!S.mute;save();updMute();if(!S.mute){SE.ok();toast('音あり(iPhoneのマナーモード中は鳴りません)')}};updMute();
-function openPrep(key){
+function openPrep(key,foe,others){
   if(!S.order.length){toast('まずはコンビニを撮って仲間を作ろう');return}
   prep.mine=key||(S.mons[prep.mine]?prep.mine:null)||S.order[S.order.length-1];prep.foe=null;if(!(S.wins||0)&&!(S.losses||0))prep.tab='walk';
   {const f=PERS_TAC[S.mons[prep.mine].pers];if(f)prep.tac=f}
+  if(foe){prep.foe=foe;prep.tab='near';prep.foes.near=[foe].concat(others||[]);prep.foes.nearAt=Date.now()}
   show('prep');renderPrep();loadNearFoes();
 }
 function renderPrep(){
@@ -1439,11 +1506,13 @@ async function autoTest(kind){
   }
 }
 migratePhotos();
+$('btnMap').onclick=()=>MapHome.open();
 {const SA=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
  if(!SA&&!DEBUG&&/iPhone|iPad/.test(navigator.userAgent))$('home').insertAdjacentHTML('afterbegin','<div class="notice" style="background:#fff3c4">共有ボタン →「ホーム画面に追加」してから遊んでね。Safariで遊んだ分はホーム画面版に自動では引き継がれません(図鑑の「控えを保存」で移せます)</div>')}
 renderHome();
-if(DEBUG&&Q.get('auto'))autoTest(Q.get('auto'));
 window.addEventListener('error',e=>{if(DEBUG)toast('エラー: '+e.message)});
 </script>
+<script src="chizu.js?v15"></script><script src="chizu_home.js?v15"></script>
+<script>if(DEBUG&&Q.get('auto'))autoTest(Q.get('auto'));else MapHome.boot();</script>
 </body>
 </html>
