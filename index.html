@@ -210,7 +210,7 @@ img{-webkit-touch-callout:none}
 
 <!-- ホーム -->
 <section class="screen on" id="home">
-  <h1>コンビニモンスター</h1>
+  <div class="row" style="align-items:center"><h1 style="flex:1">コンビニモンスター</h1><button class="chip" id="btnMute" style="flex:none">🔈 音あり</button></div>
   <div class="sub">コンビニの外観を撮ると、その店だけのモンスターが生まれる。</div>
   <div class="homehero" id="homeHero"></div>
   <div class="counter"><div>仲間 <b id="cntMon">0</b></div><div>近くのまだの店 <b id="cntShop">0</b></div><div>勝ち <b id="cntWin">0</b></div></div>
@@ -310,7 +310,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v5';
+const VER='v6';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -613,10 +613,10 @@ let AC=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}return AC}
 ['touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>ac(),{passive:true,capture:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)ac()});
-function tone(f,d,type='square',v=.08,when=0,slide=0){const a=ac();if(!a)return;const t=a.currentTime+when;const o=a.createOscillator(),g=a.createGain();
+function tone(f,d,type='square',v=.08,when=0,slide=0){if(S.mute)return;const a=ac();if(!a)return;const t=a.currentTime+when;const o=a.createOscillator(),g=a.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
-function noise(d,v=.15,when=0){const a=ac();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate);const ch=b.getChannelData(0);
+function noise(d,v=.15,when=0){if(S.mute)return;const a=ac();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate);const ch=b.getChannelData(0);
   for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);const s=a.createBufferSource();s.buffer=b;const g=a.createGain();g.gain.value=v;
   s.connect(g);g.connect(a.destination);s.start(a.currentTime+when)}
 const SE={
@@ -765,6 +765,11 @@ function analyze(img){
   let hue=null;if(hs>0){hue=(Math.atan2(hy,hx)*180/Math.PI+360)%360}
   return{f,hue,sat:Math.min(100,sumS/n*160)};
 }
+// 看板の色が本家とちがう店(ローソンストア100・ナチュラルローソン)は別の基準
+function signKind(c){const t=c.tags||{};const n=[t.name,t['name:ja'],t.brand,t['brand:ja'],t['name:en']].filter(Boolean).join(' ');
+  if(c.chain==='lawson'&&/ストア100|STORE\s*100/i.test(n))return'lawson100';
+  if(c.chain==='lawson'&&/ナチュラル|NATURAL/i.test(n))return'natural';
+  return c.chain}
 function signScore(chain,f){
   // 2026-12-27 ウィキメディア・コモンズの実写真(外観15枚・比較用18枚)で決めた基準。空や海は「青が画面の大半」になるので外す
   const notSky=f.b<.2;
@@ -773,6 +778,8 @@ function signScore(chain,f){
     case'lawson':{const pass=f.bc>=.003&&f.b<.12;return{pass,score:f.bc/.01}}
     case'famima':{const pass=f.g>=.003&&f.b>=.001&&notSky;return{pass,score:(f.g+f.b)/.02}}
     case'ministop':{const pass=f.y>=.005&&f.b>=.001&&notSky;return{pass,score:(f.y+f.b)/.02}}
+    case'lawson100':{const pass=(f.o+f.r+f.y+f.g)>=.008&&notSky;return{pass,score:(f.o+f.r+f.y+f.g)/.03}}
+    case'natural':{const pass=notSky;return{pass,score:.5}}
     default:{const pass=f.vivid>=.02;return{pass,score:f.vivid/.06}}
   }
 }
@@ -814,7 +821,7 @@ async function judge(file){
     setCheck('jShop',`${cands.length}軒`,'ok');
     // 看板が合う一番近い店
     let hit=null,best=null;const passed=[];
-    for(const c of cands){const sc=signScore(c.chain,A.f);if(!best||sc.score>best.sc.score)best={c,sc};if(sc.pass||skip){passed.push(c);if(!hit)hit={c,sc}}}
+    for(const c of cands){const sc=signScore(signKind(c),A.f);if(!best||sc.score>best.sc.score)best={c,sc};if(sc.pass||skip){passed.push(c);if(!hit)hit={c,sc}}}
     const mk=c=>({key:'osm:'+c.id,chain:c.chain,storeName:storeLabel(c),town:townOf(around.places,c.lat,c.lon)||around.ward,ward:around.ward,
       tags:c.tags,special:isSpecialPlace(c.tags),unmapped:false,hour,photoHue:A.hue,photoSat:A.sat,lat:c.lat,lon:c.lon});
     const uniq=passed.filter((c,i)=>passed.findIndex(x=>x.chain===c.chain)===i||c.d<40);
@@ -1046,6 +1053,8 @@ const TACS={atk:{n:'ガンガン',d:'バランスに強い'},bal:{n:'バラン�
 function tacHint(m){const t=PERS_TAC[m.pers];return t?`${PERS[m.pers].n} → たぶん「${TACS[t].n}」で来る`:`${PERS[m.pers].n} → 作戦が読めない`}
 $('btnFight').onclick=()=>openPrep();
 $('btnScan').onclick=()=>{ac();scanNear()};
+function updMute(){$('btnMute').textContent=S.mute?'🔇 音なし':'🔈 音あり'}
+$('btnMute').onclick=()=>{S.mute=!S.mute;save();updMute();if(!S.mute)SE.ok()};updMute();
 function openPrep(key){
   if(!S.order.length){toast('まずはコンビニを撮って仲間を作ろう');return}
   prep.mine=key||(S.mons[prep.mine]?prep.mine:null)||S.order[S.order.length-1];prep.foe=null;
