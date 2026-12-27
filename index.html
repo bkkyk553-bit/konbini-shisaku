@@ -214,6 +214,7 @@ img{-webkit-touch-callout:none}
   <div class="sub">コンビニの外観を撮ると、その店だけのモンスターが生まれる。</div>
   <div class="homehero" id="homeHero"></div>
   <div class="counter"><div>仲間 <b id="cntMon">0</b></div><div>近くのまだの店 <b id="cntShop">0</b></div><div>勝ち <b id="cntWin">0</b></div></div>
+  <div class="notice" id="howto" style="display:none;color:var(--ink)"><b>はじめかた</b><br>① 下の「📍 近所のコンビニを調べる」で近くの店を見る<br>② いちばん近いコンビニへ行く<br>③ 看板が入るように外観を撮る → 卵をタップで割る</div>
   <div class="nextshop" id="nextShop" style="display:none"></div>
   <button class="btn big" id="btnShoot">📷 コンビニを撮る</button>
   <div class="row">
@@ -257,6 +258,10 @@ img{-webkit-touch-callout:none}
   <div class="row" style="align-items:center"><h2 style="flex:1">図鑑</h2><button class="btn ghost small" style="flex:none;width:auto;padding:8px 14px" data-go="home">もどる</button></div>
   <div class="filters" id="dexFilters"></div>
   <div id="dexBody"></div>
+  <div class="sectionT" style="margin-top:24px">データの控え</div>
+  <div class="sub">図鑑と写真はこのスマホの中にだけあります。機種変更やブラウザのデータ削除に備えて、ときどき控えを保存してね。</div>
+  <div class="row"><button class="btn ghost small" id="btnExport">控えを保存</button><button class="btn ghost small" id="btnImport">控えから戻す</button></div>
+  <input type="file" id="impIn" accept="application/json,.json" style="display:none">
 </section>
 
 <!-- バトル準備 -->
@@ -305,7 +310,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v3';
+const VER='v4';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -413,8 +418,8 @@ const SKILLS={
 const CHAIN_SKILLS={seven:['drip','karaage','nebiki','point','denki'],lawson:['bag','atm','ice','nikuman','copy'],
   famima:['chime','shinadashi','karaage','drip','nebiki'],ministop:['soft','ice','nikuman','bag'],
   jimoto:['oden','denki','shinya','atm','copy','soft'],nora:['shinya','oden','chime','point','nikuman']};
-const NORMAL_BY_MOUTH=['ぶつかる','かみつく','つつく','ひっかく','なめる'];
-const BODY_N=6,EYE_N=6,MOUTH_N=5,DECO_N=7;
+const NORMAL_BY_MOUTH=['ぶつかる','かみつく','つつく','ひっかく','なめる','ほおばる','かじる'];
+const BODY_N=8,EYE_N=8,MOUTH_N=7,DECO_N=7;
 
 function makeMonster(store){
   // store: {key, chain, town, ward, tags, special, unmapped, hour, photoHue, photoSat}
@@ -492,6 +497,8 @@ function monSVG(m,opt={}){
     {d:'M100,45 C140,85 158,110 155,132 C152,165 128,174 100,174 C72,174 48,165 45,132 C42,110 60,85 100,45 Z',top:50,w:52},
     {d:'M100,54 C114,54 160,138 158,152 C156,170 138,173 100,173 C62,173 44,170 42,152 C40,138 86,54 100,54 Z',top:58,w:50},
     {d:'M98,48 H102 Q140,48 140,86 V136 Q140,174 102,174 H98 Q60,174 60,136 V86 Q60,48 98,48 Z',top:48,w:40},
+    {d:'M100,74 C150,74 164,110 164,140 C164,166 138,175 100,175 C62,175 36,166 36,140 C36,110 50,74 100,74 Z',top:76,w:62},
+    {d:'M54,172 Q38,170 42,146 Q30,124 50,108 Q48,80 76,76 Q88,56 112,64 Q138,54 148,80 Q170,92 160,118 Q172,142 152,172 Z',top:62,w:56},
   ];
   const B=bodies[g.body];
   let s=`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}c"><path d="${B.d}"/></clipPath>`+
@@ -549,6 +556,8 @@ function monSVG(m,opt={}){
       (x,i)=>`<path d="M${x-12},${ey+(i?-4:4)} L${x+12},${ey+(i?4:-4)} L${x+(i?-2:2)},${ey+8}Z" fill="${eyeCol(i)}" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>`,
       (x,i)=>i===0?`<circle cx="${x}" cy="${ey}" r="15" fill="#fff" stroke="${O}" stroke-width="3"/><circle cx="${x}" cy="${ey}" r="8" fill="${eyeCol(i)}"/><circle cx="${x+3}" cy="${ey-3}" r="3" fill="#fff"/>`:`<circle cx="${x}" cy="${ey}" r="7" fill="#fff" stroke="${O}" stroke-width="3"/><circle cx="${x}" cy="${ey}" r="3.5" fill="${eyeCol(i)}"/>`,
       (x,i)=>`<circle cx="${x}" cy="${ey}" r="11" fill="#fff" stroke="${O}" stroke-width="3"/><path d="M${x},${ey} m-6,0 a6,6 0 1,1 6,6 a3,3 0 1,1 -3,-3" fill="none" stroke="${eyeCol(i)}" stroke-width="2.5"/>`,
+      (x,i)=>`<path d="M${x-10},${ey+3} Q${x},${ey-10} ${x+10},${ey+3}" fill="none" stroke="${night?'#ffe14d':O}" stroke-width="4.5" stroke-linecap="round"/>`,
+      (x,i)=>`<circle cx="${x}" cy="${ey}" r="13" fill="${eyeCol(i)}" stroke="${O}" stroke-width="3"/><path d="M${x+4},${ey-9} l1.8,4 l4,1.2 l-4,1.2 l-1.8,4 l-1.8,-4 l-4,-1.2 l4,-1.2Z" fill="#fff"/><circle cx="${x-5}" cy="${ey+5}" r="2.5" fill="#fff"/>`,
     ];
     if(night)s+=`<circle cx="${100-ex}" cy="${ey}" r="16" fill="#ffe14d" opacity=".25"/><circle cx="${100+ex}" cy="${ey}" r="16" fill="#ffe14d" opacity=".25"/>`;
     s+=E[g.eye](100-ex,0)+E[g.eye](100+ex,1);
@@ -562,6 +571,8 @@ function monSVG(m,opt={}){
       `<ellipse cx="100" cy="${my+3}" rx="5" ry="6" fill="${O}"/>`,
       `<path d="M84,${my} l6,6 l5,-6 l5,6 l5,-6 l5,6 l6,-6" fill="none" stroke="${O}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`,
       `<path d="M86,${my-2} Q100,${my+18} 114,${my-2}Z" fill="${O}"/><path d="M95,${my+6} Q100,${my+20} 106,${my+6}Z" fill="#ff7b8f"/>`,
+      `<path d="M88,${my} Q94,${my+8} 100,${my} Q106,${my+8} 112,${my}" fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+      `<path d="M78,${my-4} Q100,${my+30} 122,${my-4}Z" fill="${O}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><path d="M84,${my-2} L116,${my-2} L113,${my+4} L87,${my+4}Z" fill="#fff"/><ellipse cx="100" cy="${my+14}" rx="9" ry="5" fill="#ff7b8f"/>`,
     ];
     s+=M[g.mouth];
     if(g.trait==='tooth')s+=`<rect x="96" y="${my+1}" width="8" height="8" fill="#fff" stroke="${O}" stroke-width="2"/>`;
@@ -647,6 +658,7 @@ function renderHome(){
     if(cs.length){let best=cs[0];const rr=cs.find(x=>rareHint(x.c)&&x.d<=Math.max(400,cs[0].d*1.5));if(rr)best=rr;nx=best.c;nd=best.d}}
   $('nextShop').innerHTML=nx?`次はあの店${rareHint(nx)?'(✨レアの気配)':''}: <b>${esc(nx.storeName)}</b>(${esc(nx.town)})まで 約${nd<1000?Math.round(nd)+'m':(nd/1000).toFixed(1)+'km'} ${mapLink(nx.lat,nx.lon)}<br><span class="sub">${nx.seen?'戦ったことがある相手がいる':'何が生まれるかは撮るまで分からない'}</span>`:'';
   $('nextShop').style.display=nx?'':'none';
+  $('howto').style.display=S.order.length?'none':'';
   if(S.order.length){const w=((S.walkWins||{})[todayKey()]||[]).length;$('walkLine').innerHTML=w>=3?'今日の通りすがり 3/3 倒した! また明日':`今日の通りすがり <b>${w}/3</b> 倒した <span class="sub">(タップで戦う)</span>`;$('walkLine').style.display='';
     $('walkLine').onclick=()=>{if(w>=3)return;prep.tab='walk';openPrep()}}else $('walkLine').style.display='none';
   $('ver').textContent='試作 '+VER+(DEBUG?'(テストモード)':'');
@@ -991,6 +1003,31 @@ function renderDex(){
   $('dexBody').querySelectorAll('[data-k]').forEach(c=>c.onclick=()=>{show('detail');renderDetail(S.mons[c.dataset.k])});
 }
 
+/* ---------- データの控え ---------- */
+async function exportData(){
+  const photos={};for(const k of S.order){const m=S.mons[k];const v=m.photo||await withTO(PDB.get(k),3000).catch(()=>null);if(v)photos[k]=v}
+  const data={app:'konmon',ver:VER,at:new Date().toISOString(),S:{...S},photos};
+  const d=new Date(),name=`konmon_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  try{const f=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'コンビニモンスターの控え'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  toast('控えを保存しました: '+name);
+}
+async function importData(file){
+  let d;try{d=JSON.parse(await file.text())}catch(e){toast('読めないファイルでした');return}
+  if(!d||d.app!=='konmon'||!d.S||!d.S.mons){toast('コンビニモンスターの控えではないようです');return}
+  const add=Object.keys(d.S.mons).filter(k=>!S.mons[k]);
+  if(!confirm(`控えから ${add.length}体を戻します(今の仲間はそのまま)。いいですか?`))return;
+  for(const k of (d.S.order||Object.keys(d.S.mons))){if(S.mons[k]||!d.S.mons[k])continue;const m=d.S.mons[k];delete m.photo;S.mons[k]=m;S.order.push(k);
+    if(d.photos&&d.photos[k])await savePhoto(m,d.photos[k])}
+  S.known={...(d.S.known||{}),...(S.known||{})};S.wins=Math.max(S.wins||0,d.S.wins||0);S.nextNo=Math.max(S.nextNo||0,d.S.nextNo||0,S.order.length);
+  save();toast(`${add.length}体を戻しました`);renderDex();
+}
+$('btnExport').onclick=()=>exportData();
+$('btnImport').onclick=()=>{$('impIn').value='';$('impIn').click()};
+$('impIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importData(f)};
+
 /* ---------- 戦う準備 ---------- */
 let prep={mine:null,foe:null,tab:'near',tac:'bal',foes:{near:null,mate:null,walk:null}};
 const TACS={atk:{n:'ガンガン',d:'バランスに強い'},bal:{n:'バランス',d:'しぶとくに強い'},def:{n:'しぶとく',d:'ガンガンに強い'}};
@@ -1015,7 +1052,7 @@ function renderPrep(){
   if(prep.tab==='walk'){list=walkers()}
   $('foeList').innerHTML=(note?`<div class="notice">${esc(note)}</div>`:'')+(list&&list.length?list.map((m,i)=>{
     const unknown=prep.tab==='near';
-    return`<div class="foe ${prep.foe&&prep.foe.key===m.key?'on':''}" data-i="${i}">${monSVG(m,{sil:unknown&&!m.seen,noBg:1})}<div><b>${unknown&&!m.seen?'???':esc(m.name)}</b> <span class="sub">${m.species}</span><div class="d">${esc(m.town)}${m.dist!=null?` ・ ${esc(m.storeName)} ・ ${m.dist<1000?Math.round(m.dist)+'m':(m.dist/1000).toFixed(1)+'km'}`:''}</div><div class="d hint">${unknown&&!m.seen?'性格は戦うまで分からない':esc(tacHint(m))}</div></div></div>`}).join(''):'');
+    return`<div class="foe ${prep.foe&&prep.foe.key===m.key?'on':''}" data-i="${i}">${monSVG(m,{sil:unknown&&!m.seen,noBg:1})}<div><b>${unknown&&!m.seen?'???':esc(m.name)}</b> <span class="sub">${m.species}</span><div class="d">${esc(m.town)}${m.dist!=null?` ・ ${esc(m.storeName)} ・ ${m.dist<1000?Math.round(m.dist)+'m':(m.dist/1000).toFixed(1)+'km'}`:''}</div><div class="d hint">${unknown&&!m.seen?'性格は戦うまで分からない':esc(tacHint(m))}${(()=>{const me=S.mons[prep.mine];if(!me)return'';const o=[];if(me.rival===m.chain)o.push('こちらが苦手な族');if(m.rival===me.chain)o.push('相手はこちらが苦手');return o.length?' ・'+o.join(' / '):''})()}</div></div></div>`}).join(''):'');
   $('foeList').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{prep.foe=list[+e.dataset.i];renderPrep()});
   const fav=prep.mine&&S.mons[prep.mine]?PERS_TAC[S.mons[prep.mine].pers]:null;
   $('tactics').innerHTML=Object.entries(TACS).map(([k,t])=>`<button class="tac ${prep.tac===k?'on':''}" data-c="${k}">${t.n}${fav===k?' ★得意':''}<small>${t.d}</small></button>`).join('');
