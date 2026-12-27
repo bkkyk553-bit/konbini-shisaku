@@ -200,6 +200,7 @@ img{-webkit-touch-callout:none}
 .cell.unk{opacity:.85}.cell.unk .n{color:var(--sub)}
 .nextshop{background:#fff;border-radius:14px;padding:8px 12px;font-size:13px;text-align:center;box-shadow:0 0 0 2px var(--line) inset;margin:4px 0}
 .hatchcard{text-align:center;opacity:0;transition:opacity .4s}
+@media (max-height:700px){#egg{width:170px;height:200px}.hatchcard .hn{font-size:26px}.hatchcard .hs{font-size:24px;min-height:30px}}
 .hatchcard.show{opacity:1}
 .hatchcard{text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .hatchcard .hl,.hatchcard .btn{text-shadow:none}
@@ -321,7 +322,7 @@ img{-webkit-touch-callout:none}
 
 <script>
 'use strict';
-const VER='v7';
+const VER='v8';
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 const DEBUG=Q.has('debug');
@@ -468,7 +469,7 @@ function makeMonster(store){
   const hr=store.hour; const night=(hr>=22||hr<5);
   if(hr>=0&&hr<4)rare+=1;
   // 店ごとの隠しレア(行ってみないと分からない。別の乱数なので見た目は変わらない)
-  const lx=rngFrom(hashStr(store.key+'#luck'))();
+  const lx=/^walk:/.test(store.key)?1:rngFrom(hashStr(store.key+'#luck'))();
   rare+= lx<.02?3 : lx<.09?2 : lx<.33?1 : 0;
   rare=Math.min(3,rare);
   if(lx<.02)g.shiny=true;
@@ -490,6 +491,9 @@ function makeMonster(store){
 function hexOrHsl(c){if(c[0]==='#')return hexToHsl(c);const m=c.match(/[\d.]+/g).map(Number);return m}
 
 const LIKE_N={night:'夜',morning:'朝',day:'昼',evening:'夕方'};
+function hourKey(h){return(h>=22||h<5)?'night':(h<11?'morning':(h<17?'day':'evening'))}
+function bornKey(m){return m.night?'night':(m.hour!=null&&hourKey(m.hour)!=='night'?hourKey(m.hour):'day')}
+function formsOf(m){const b=bornKey(m);const st=new Set([b]);Object.keys(m.seenT||{}).forEach(k=>st.add(k));if(m.sawNight)st.add('night');if(m.sawDay&&b==='night')st.add('day');return['morning','day','evening','night'].filter(k=>st.has(k))}
 function nowTimeKey(){const h=new Date().getHours();return(h>=22||h<5)?'night':(h<11?'morning':(h<17?'day':'evening'))}
 function say(m,kind){const raw=PERS[m.pers].lines[kind]||'';const [base,def='']=raw.split('|');
   if(kind==='sp')return base+'!';
@@ -502,11 +506,13 @@ function darken(c,a){const h=hexOrHsl(c);return hsl(h[0],h[1],h[2]-a)}
 function lighten(c,a){const h=hexOrHsl(c);return hsl(h[0],h[1],h[2]+a)}
 function monSVG(m,opt={}){
   const g=m.g, id='m'+(SVGID++);
-  const night=m.night&&!opt.day;
+  const tod=opt.tod||(m.night&&!opt.day?'night':'');const night=tod==='night';
   let O='#2a2230'; const SW=4.5;
   let c1=g.c1,c2=g.c2,c3=g.c3;
-  if(g.shiny&&!opt.sil){[c2,c3]=[c3,c2];O='#a87400'}
+  if(g.shiny&&!opt.sil){const h=hexOrHsl(c1);c1=hsl((h[0]+40)%360,h[1],h[2]);[c2,c3]=[c3,c2];if(hexOrHsl(c2)[2]>85)c2=hsl(45,90,55);O='#a87400'}
   if(night){c1=darken(c1,18);c2=darken(c2,12)}
+  if(tod==='morning'){const h=hexOrHsl(c1);c1=hsl(mixHue(h[0],55,.12),Math.max(30,h[1]-12),h[2]+15);c2=lighten(c2,8)}
+  if(tod==='evening'){const h=hexOrHsl(c1);c1=hsl(mixHue(h[0],20,.35),h[1],h[2]-4)}
   if(opt.sil){c1=c2=c3='#3a3340'}
   const bodies=[
     {d:'M100,60 a55,55 0 1,0 0.1,0 Z',top:60,w:55},
@@ -522,13 +528,15 @@ function monSVG(m,opt={}){
   let s=`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}c"><path d="${B.d}"/></clipPath>`+
     `<radialGradient id="${id}g" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${lighten(c1,14)}"/><stop offset="1" stop-color="${c1}"/></radialGradient></defs>`;
   if(m.rare>=2&&!opt.sil&&!opt.noBg){s+=`<g opacity=".8">`+[[28,40],[172,52],[160,150],[36,140],[100,22]].map(([x,y],i)=>`<path d="M${x},${y-7} L${x+2},${y-2} L${x+7},${y} L${x+2},${y+2} L${x},${y+7} L${x-2},${y+2} L${x-7},${y} L${x-2},${y-2}Z" fill="${m.rare>=3?'#ffcf33':'#fff'}" stroke="${O}" stroke-width="1.5"/>`).join('')+`</g>`}
+  if(tod==='morning'&&!opt.sil&&!opt.noBg){s+=`<g stroke="${O}" stroke-width="2"><circle cx="166" cy="40" r="10" fill="#ffe680"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${166+Math.cos(a*Math.PI/180)*14}" y1="${40+Math.sin(a*Math.PI/180)*14}" x2="${166+Math.cos(a*Math.PI/180)*19}" y2="${40+Math.sin(a*Math.PI/180)*19}" stroke-linecap="round"/>`).join('')}</g>`}
+  if(tod==='evening'&&!opt.sil&&!opt.noBg){s+=`<path d="M150,48 a16,16 0 0,1 32,0 Z" fill="#ff9a4d" stroke="${O}" stroke-width="2"/><line x1="144" y1="48" x2="188" y2="48" stroke="${O}" stroke-width="2" stroke-linecap="round"/>`}
   if(night&&!opt.sil&&!opt.noBg){s+=`<path d="M160,30 a14,14 0 1,0 12,20 a11,11 0 1,1 -12,-20Z" fill="#ffe680" stroke="${O}" stroke-width="2"/>`}
   // 影
   s+=`<ellipse cx="100" cy="186" rx="${B.w*.9}" ry="7" fill="rgba(0,0,0,.18)"/>`;
   // マント・のぼり(後ろ)
   if(g.trait==='cape')s+=`<path d="M60,100 Q40,150 52,182 L148,182 Q160,150 140,100 Z" fill="rgba(255,255,255,.85)" stroke="${O}" stroke-width="3"/>`;
   if(g.trait==='nobori'){s+=`<line x1="40" y1="20" x2="40" y2="180" stroke="${O}" stroke-width="4"/><rect x="40" y="26" width="28" height="92" fill="${c2}" stroke="${O}" stroke-width="3"/>`;
-    const tx=g.nobori.slice(0,4).split('');s+=tx.map((ch,i)=>`<text x="54" y="${46+i*20}" font-size="16" font-weight="900" text-anchor="middle" fill="#fff" stroke="${O}" stroke-width=".6">${ch}</text>`).join('')}
+    const tx=g.nobori.slice(0,4).split('');s+=tx.map((ch,i)=>`<text x="54" y="${46+i*20}" font-size="16" font-weight="900" text-anchor="middle" fill="${g.shiny?O:'#fff'}" stroke="${O}" stroke-width=".6">${ch}</text>`).join('')}
   // しっぽ
   if(g.limb===2)s+=`<path d="M150,150 Q185,150 182,118 Q178,105 170,112" fill="none" stroke="${O}" stroke-width="13" stroke-linecap="round"/><path d="M150,150 Q185,150 182,118 Q178,105 170,112" fill="none" stroke="${c2}" stroke-width="7" stroke-linecap="round"/>`;
   // 足
@@ -614,7 +622,7 @@ function eggSVG(chain,crack,rare=0,glow){
   const eid='ec'+(SVGID++);
   let s=`<svg viewBox="0 0 220 260"><defs><clipPath id="${eid}"><path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z"/></clipPath></defs>`+
   `<ellipse cx="110" cy="252" rx="80" ry="8" fill="rgba(0,0,0,.18)"/>`+
-  `<path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z" fill="#fffaf2" stroke="#2a2230" stroke-width="5"/>`+
+  `<path d="M110,10 C170,10 205,110 205,160 C205,220 165,252 110,252 C55,252 15,220 15,160 C15,110 50,10 110,10Z" fill="${rare>=3?'#fff0b8':'#fffaf2'}" stroke="#2a2230" stroke-width="5"/>`+
   `<g clip-path="url(#${eid})"><rect x="0" y="150" width="220" height="14" fill="${cols[0]}"/><rect x="0" y="164" width="220" height="14" fill="${cols[1]}"/><rect x="0" y="178" width="220" height="14" fill="${cols[2]==='#FFFFFF'?cols[0]:cols[2]}"/>`+
   `<ellipse cx="80" cy="70" rx="20" ry="34" fill="#fff" opacity=".8" transform="rotate(20 80 70)"/></g>`;
   const cc=rare>=2?'#e0a800':'#2a2230';
@@ -751,7 +759,7 @@ function rareHint(c){return c.special||c.chain==='jimoto'}
 function rememberKnown(a,pos){
   S.known=S.known||{};let n=0;
   for(const c of a.stores){const key='osm:'+c.id;if(S.mons[key])continue;
-    if(!S.known[key])n++;const old=S.known[key]||{};delete S.known[key];S.known[key]={chain:c.chain,storeName:storeLabel(c),town:townOf(a.places,c.lat,c.lon)||a.ward,ward:a.ward,lat:c.lat,lon:c.lon,special:isSpecialPlace(c.tags),seen:old.seen||false}}
+    if(!S.known[key])n++;const old=S.known[key]||{};delete S.known[key];S.known[key]={chain:c.chain,storeName:storeLabel(c),town:townOf(a.places,c.lat,c.lon)||a.ward,ward:old.ward||a.ward,lat:c.lat,lon:c.lon,special:isSpecialPlace(c.tags),seen:old.seen||false}}
   if(pos)S.lastPos={lat:pos.lat,lon:pos.lon,at:Date.now()};
   const ks=Object.keys(S.known);if(ks.length>400){const drop=ks.filter(k=>!S.known[k].seen).concat(ks.filter(k=>S.known[k].seen));drop.slice(0,ks.length-400).forEach(k=>delete S.known[k])}
   save();return n;
@@ -889,7 +897,7 @@ function thumbOf(img){const W=320,H=240;const cv=document.createElement('canvas'
 
 /* ---------- 誕生 ---------- */
 let birthing=false,NEWP=null;
-function newParts(m){const own=S.order.map(k=>S.mons[k]).filter(Boolean);const o={};
+function newParts(m){const own=S.order.map(k=>S.mons[k]).filter(x=>x&&x.g);const o={};if(!own.length)return o;
   if(!own.some(x=>x.g.trait===m.g.trait))o.trait=1;if(!own.some(x=>x.pers===m.pers))o.pers=1;if(!own.some(x=>x.skill===m.skill))o.skill=1;return o}
 function wardProg(w){if(!w)return null;const c=S.order.filter(k=>S.mons[k]&&S.mons[k].ward===w).length;const u=Object.entries(S.known||{}).filter(([k,v])=>!S.mons[k]&&v.ward===w).length;return{c,t:c+u}}
 async function birth(store,photo){
@@ -897,9 +905,8 @@ async function birth(store,photo){
   const existing=S.mons[store.key];
   if(existing){
     existing.visits=(existing.visits||1)+1;existing.lastVisit=Date.now();
-    const nowNight=(()=>{const h=new Date().getHours();return h>=22||h<5})();
-    let newForm='';if(nowNight&&!existing.night&&!existing.sawNight){existing.sawNight=true;newForm='夜の姿'}
-    if(!nowNight&&existing.night&&!existing.sawDay){existing.sawDay=true;newForm='昼の姿'}
+    const tk=nowTimeKey();let newForm='';
+    if(!formsOf(existing).includes(tk)){existing.seenT=existing.seenT||{};existing.seenT[tk]=1;newForm=LIKE_N[tk]+'の姿';if(formsOf(existing).length>=4)newForm+='(4つの姿がそろった!)'}
     save();show('detail');renderDetail(existing,{again:true,photo,newForm});return;
   }
   birthing=true;
@@ -920,10 +927,10 @@ async function birth(store,photo){
 function hatchShow(m,photo){
   return new Promise(resolve=>{
     const H=$('hatch'),E=$('egg'),msg=$('hatchMsg'),fl=$('flash'),rays=$('rays'),HC=$('hatchCard'),PC=$('pchip');
-    H.classList.toggle('night',m.night);H.classList.add('on');rays.style.opacity=0;rays.classList.remove('gold');
+    H.classList.remove('quake');H.classList.toggle('night',m.night);H.classList.add('on');rays.style.opacity=0;rays.classList.remove('gold');
     HC.classList.remove('show');HC.innerHTML='';PC.classList.remove('show');if(photo)PC.src=photo;
     const need=m.rare>=3?5:m.rare>=2?4:3;
-    let crack=0,eggR=0;E.innerHTML=eggSVG(m.chain,0,0,m.g.c1);E.onanimationend=()=>{if(!done&&crack>=1&&!busy)E.className='p-'+m.pers};E.className='';E.style.display='';msg.textContent='タップして割ろう!';
+    let crack=0,eggR=0;E.innerHTML=eggSVG(m.chain,0,0,m.g.c1);E.onanimationend=e=>{if(e.target===E&&!done&&crack>=1)E.className='p-'+m.pers};E.className='';E.style.display='';msg.textContent='タップして割ろう!';
     let busy=false,auto=null,done=false;
     const tapEgg=async()=>{
       if(busy||done)return;busy=true;clearTimeout(auto);crack++;ac();
@@ -949,7 +956,7 @@ function hatchShow(m,photo){
         SE.born(m.chain,m.rare);
         await sleepR(700);
         HC.innerHTML=`<div class="sub" style="color:inherit">${esc(m.town)}生まれの ${esc(m.species)}</div><div style="font-weight:700">${esc(epithet(m))}</div><div class="hn">${esc(m.name)}</div><div class="hs" id="hcStars"></div>`+
-          `<div class="hl">「${esc(say(m,'start'))}」</div>${(()=>{const n=[];if(NEWP&&NEWP.pers)n.push('性格「'+PERS[m.pers].n+'」');if(NEWP&&NEWP.trait)n.push('特徴「'+TRAITS.find(t=>t.k===m.g.trait).n+'」');if(NEWP&&NEWP.skill)n.push('技「'+SKILLS[m.skill].n+'」');return n.length?`<div class="sub" style="color:inherit;margin:6px auto;max-width:300px;white-space:normal;line-height:1.6"><span class="newst">NEW!</span> はじめての${n.join('・')}</div>`:''})()}<button class="btn big" id="hcOk">仲間にする</button>`;
+          `${m.g.shiny?'<div style="font-weight:900;color:#e0a800">✨色ちがい!</div>':''}<div class="sub" style="color:inherit;margin-top:4px">この子だけの特徴: <b>${(TRAITS.find(t=>t.k===m.g.trait)||{n:'?'}).n}</b></div><div class="hl">「${esc(say(m,'start'))}」</div>${(()=>{const n=[];if(NEWP&&NEWP.pers)n.push('性格「'+PERS[m.pers].n+'」');if(NEWP&&NEWP.trait)n.push('特徴「'+(TRAITS.find(t=>t.k===m.g.trait)||{n:'?'}).n+'」');if(NEWP&&NEWP.skill)n.push('技「'+SKILLS[m.skill].n+'」');return n.length?`<div class="sub" style="color:inherit;margin:6px auto;max-width:300px;white-space:normal;line-height:1.6"><span class="newst">NEW!</span> はじめての${n.join('・')}</div>`:''})()}<button class="btn big" id="hcOk">仲間にする</button>`;
         HC.classList.add('show');
         const okP=new Promise(r=>{$('hcOk').onclick=()=>{$('hcOk').textContent='登録中…';$('hcOk').disabled=true;r()};if(window.AUTOTEST&&!Q.has('hold'))setTimeout(r,2400)});
         let pressed=false;okP.then(()=>pressed=true);
@@ -971,7 +978,7 @@ function bobOf(m){return{tanki:'.9s',nonki:'2.6s',medatsu:'1.2s',okubyo:'1s',maj
 /* ---------- カード ---------- */
 function statMax(){return{hp:200,atk:110,def:110,spd:110}}
 function cardHTML(m){
-  const P=PERS[m.pers],K=SKILLS[m.skill],T=TRAITS.find(t=>t.k===m.g.trait),st=m.stats,mx=statMax();
+  const P=PERS[m.pers],K=SKILLS[m.skill],T=TRAITS.find(t=>t.k===m.g.trait)||{n:'?'},st=m.stats,mx=statMax();
   const bar=(lab,v,k)=>`<div class="bar"><span>${lab}</span><i><b style="width:${clamp(v/mx[k]*100,4,100)}%"></b></i><em>${v}</em></div>`;
   const born=new Date(m.caughtAt||Date.now());
   return `<div class="card">${(m.photo||m.hasPhoto)?`<img class="thumb" data-pk="${esc(m.key)}" style="display:none" alt="">`:''}
@@ -981,7 +988,7 @@ function cardHTML(m){
     <div class="sub reveal" style="text-align:center;font-weight:700">${esc(epithet(m))}</div>
     <div class="mname reveal">${esc(m.name)}</div>
     <div class="stars reveal">${'★'.repeat(m.rare+1)}${'☆'.repeat(3-m.rare)}</div>
-    <div class="tags reveal"><span class="tag">${esc(m.species)}</span><span class="tag">${CHAINS[m.chain].label}</span>${m.sawNight?'<span class="tag">夜の姿も見た</span>':''}${m.sawDay?'<span class="tag">昼の姿も見た</span>':''}${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?'<span class="tag">地図にない店で発見</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}${m.g.shiny?'<span class="tag" style="background:#ffe9a8">✨色ちがい</span>':''}</div>
+    <div class="tags reveal"><span class="tag">${esc(m.species)}</span><span class="tag">${CHAINS[m.chain].label}</span>${formsOf(m).length>1?`<span class="tag">${formsOf(m).length>=4?'🕐 ':''}姿 ${formsOf(m).length}/4</span>`:''}${(m.visits||1)>1?`<span class="tag">${m.visits}回来店</span>`:''}${m.unmapped?'<span class="tag">地図にない店で発見</span>':''}${m.special?'<span class="tag">めずらしい場所</span>':''}${m.g.shiny?'<span class="tag" style="background:#ffe9a8">✨色ちがい</span>':''}</div>
     <dl class="info">
       <div class="reveal"><dt>性格</dt><dd>${P.n}${NEWP&&NEWP.key===m.key&&NEWP.pers?'<span class="newst">NEW!</span>':''} <span class="sub">… ${P.d}</span></dd></div>
       <div class="reveal"><dt>ひとつだけの特徴</dt><dd>${T.n}${m.g.trait==='nobori'?`(${m.g.nobori})`:''}${NEWP&&NEWP.key===m.key&&NEWP.trait?'<span class="newst">NEW!</span>':''}</dd></div>
@@ -997,10 +1004,10 @@ function cardHTML(m){
 async function renderDetail(m,opt={}){
   if(!opt.fresh)NEWP=null;
   const wp=opt.fresh&&m.ward?wardProg(m.ward):null;
-  $('detailCard').innerHTML=(wp&&wp.t>1?`<div class="notice">${esc(m.ward)}の店 <b>${wp.c} / ${wp.t}</b>${wp.c>=wp.t?' コンプ!':`(あと${wp.t-wp.c}店でコンプ)`}</div>`:'')+(opt.again?`<div class="notice">この店の子はもう仲間にいます(${m.visits||2}回目の来店)。同じ店からは、いつも同じ子が生まれます。${opt.newForm?`<br><b>${opt.newForm}を見た!</b> カードの絵をタップすると切りかえられます。`:''}</div>`:'')+cardHTML(m);
+  $('detailCard').innerHTML=(wp&&wp.t>1?`<div class="notice">${esc(m.ward)}の店 <b>${wp.c} / ${wp.t}</b>${wp.c>=wp.t?(wp.t>=3?' コンプ!':''):`(あと${wp.t-wp.c}店でコンプ)`}</div>`:'')+(opt.again?`<div class="notice">この店の子はもう仲間にいます(${m.visits||2}回目の来店)。同じ店からは、いつも同じ子が生まれます。${opt.newForm?`<br><b>${opt.newForm}を見た!</b> カードの絵をタップすると切りかえられます。`:''}</div>`:'')+cardHTML(m);
   fillPhotos($('detailCard'));
-  if(m.sawNight||m.sawDay){const mon=$('detailCard').querySelector('.mon');let alt=false;mon.style.cursor='pointer';
-    mon.onclick=()=>{alt=!alt;const form=alt?(m.night?{...m,night:false}:{...m,night:true}):m;mon.innerHTML=monSVG(form);toast(alt?(m.night?'昼の姿':'夜の姿'):'生まれたときの姿')}}
+  const fms=formsOf(m);if(fms.length>1){const mon=$('detailCard').querySelector('.mon');const b=bornKey(m);let i=fms.indexOf(b);mon.style.cursor='pointer';
+    mon.onclick=()=>{i=(i+1)%fms.length;const k=fms[i];mon.innerHTML=monSVG(m,{tod:k});toast(LIKE_N[k]+'の姿'+(k===b?'(生まれたとき)':''))}}
   $('detailBtns').innerHTML=`<button class="btn big" id="dFight">この子で戦う</button>`+
     (opt.again&&opt.photo?`<button class="btn ghost" id="dPhoto">図鑑の写真をいまの写真にする</button>`:'')+
     `<div class="row"><button class="btn mint" data-go="dex">図鑑</button><button class="btn ghost" data-go="home">ホーム</button></div>`;
@@ -1021,12 +1028,12 @@ function renderDex(){
   $('dexFilters').innerHTML=fs.map(([k,l])=>`<button class="chip ${dexFilter===k?'on':''}" data-f="${k}">${l}</button>`).join('');
   $('dexFilters').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{dexFilter=b.dataset.f;renderDex()});
   if(!mons.length&&!Object.keys(S.known||{}).length){$('dexBody').innerHTML='<div class="notice">まだ仲間がいません。コンビニを撮りに行こう。</div>';return}
-  const cell=m=>`<div class="cell" data-k="${esc(m.key)}">${monSVG(m)}<div class="n">${m.no?`<span class="sub">${String(m.no).padStart(3,'0')}</span> `:''}${esc(m.name)}</div><div class="t">${esc(m.town)}</div><div class="s">${m.g.shiny?'✨':''}${'★'.repeat(m.rare+1)}</div></div>`;
+  const cell=m=>`<div class="cell" data-k="${esc(m.key)}">${monSVG(m)}<div class="n">${m.no?`<span class="sub">${String(m.no).padStart(3,'0')}</span> `:''}${esc(m.name)}</div><div class="t">${esc(m.town)}</div><div class="s">${formsOf(m).length>=4?'🕐':''}${m.g.shiny?'✨':''}${'★'.repeat(m.rare+1)}</div></div>`;
   const known=Object.entries(S.known||{}).filter(([k])=>!S.mons[k]);
   const lp=S.lastPos;
-  const ucell=([k,c])=>{const sh=makeMonster({key:k,chain:c.chain,town:c.town,ward:c.ward,tags:{},hour:12,special:c.special});sh.night=false;
+  const ucell=([k,c])=>{const sh=makeMonster({key:k,chain:c.chain,town:c.town,ward:c.ward,tags:{},hour:12,special:c.special});sh.night=false;sh.g.shiny=false;
     const d=lp?distM(lp.lat,lp.lon,c.lat,c.lon):null;
-    return`<div class="cell unk">${monSVG(sh,{sil:!c.seen,noBg:1})}<div class="n">${c.seen?esc(sh.name)+' <span class="sub">(戦った)</span>':'???'}</div>${rareHint(c)?'<div class="s">✨レアの気配</div>':''}<div class="t">${esc(c.storeName)}</div><div class="t">${esc(c.town)}${d!=null?' ・ '+(d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km'):''}</div><div class="t">${mapLink(c.lat,c.lon)}</div></div>`};
+    return`<div class="cell unk">${monSVG(sh,{sil:!c.seen,noBg:1})}<div class="n">${c.seen?esc(sh.name)+' <span class="sub">(戦った)</span>':'???'}</div>${rareHint(c)?'<div class="s">✨レアの気配</div>':(mons.length&&!mons.some(x=>x.g.trait===sh.g.trait)?'<div class="s" style="color:#e0584f">🆕 新しい特徴の気配</div>':'')}<div class="t">${esc(c.storeName)}</div><div class="t">${esc(c.town)}${d!=null?' ・ '+(d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km'):''}</div><div class="t">${mapLink(c.lat,c.lon)}</div></div>`};
   const cnt=f=>new Set(mons.map(f)).size;
   let html=mons.length?`<div class="sub" style="margin:2px 0 8px">集めた種類: 特徴 <b>${cnt(m=>m.g.trait)}/${TRAITS.length}</b>・性格 <b>${cnt(m=>m.pers)}/${Object.keys(PERS).length}</b>・技 <b>${cnt(m=>m.skill)}/${Object.keys(SKILLS).length}</b>${mons.some(m=>m.g.shiny)?'・✨色ちがい '+mons.filter(m=>m.g.shiny).length:''}</div>`:'';
   if(dexFilter==='area'){
@@ -1061,7 +1068,7 @@ async function exportData(){
 async function importData(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('読めないファイルでした');return}
   if(!d||d.app!=='konmon'||!d.S||!d.S.mons){toast('コンビニモンスターの控えではないようです');return}
-  const okM=m=>m&&m.g&&m.stats&&CHAINS[m.chain]&&PERS[m.pers]&&SKILLS[m.skill]&&typeof m.name==='string';
+  const okM=m=>m&&m.g&&TRAITS.some(t=>t.k===m.g.trait)&&m.stats&&CHAINS[m.chain]&&PERS[m.pers]&&SKILLS[m.skill]&&typeof m.name==='string';
   const add=Object.keys(d.S.mons).filter(k=>!S.mons[k]&&okM(d.S.mons[k]));
   if(!add.length){toast('戻せる新しい子はいませんでした');return}
   if(!confirm(`控えから ${add.length}体を戻します(今の仲間はそのまま)。いいですか?`))return;
@@ -1121,7 +1128,7 @@ async function loadNearFoes(){
     for(const c of a.stores){
       const key='osm:'+c.id;if(S.mons[key])continue;
       const st={key,chain:c.chain,storeName:storeLabel(c),town:townOf(a.places,c.lat,c.lon)||a.ward,ward:a.ward,tags:c.tags,special:isSpecialPlace(c.tags),unmapped:false,hour:12,photoHue:null,lat:c.lat,lon:c.lon};
-      const m=makeMonster(st);m.night=false;m.dist=c.d;m.wild=true;m.seen=!!(S.known&&S.known[key]&&S.known[key].seen);list.push(m);if(list.length>=6)break;
+      const m=makeMonster(st);m.g.shiny=false;m.night=false;m.dist=c.d;m.wild=true;m.seen=!!(S.known&&S.known[key]&&S.known[key].seen);list.push(m);if(list.length>=6)break;
     }
     prep.foes.near=list;prep.foes.nearAt=Date.now();
   }catch(e){prep.foes.near={error:'近くの店が調べられませんでした('+(e.message||'通信エラー')+')。「通りすがり」と戦えます。'};prep.foes.near.length=0}
@@ -1371,6 +1378,8 @@ async function autoTest(kind){
     if(kind==='hatch'){setTimeout(()=>{const t=setInterval(()=>{if(window.AUTOTAP)window.AUTOTAP()},500);setTimeout(()=>clearInterval(t),4000)},6000)}
     judge(f);return;
   }
+  if(kind==='forms'){await autoTest('gallery');const ms=S.order.slice(0,3).map(k=>S.mons[k]);ms[0].seenT={morning:1,day:1,evening:1,night:1};save();
+    document.body.innerHTML='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#fff8ee">'+ms.map(m=>['morning','day','evening','night'].map(k=>`<div style="text-align:center;font-size:12px">${monSVG(m,{tod:k})}${k}</div>`).join('')).join('')+'</div>';return}
   if(kind==='egg'){const m=makeMonster({key:'egg:'+(Q.get('s')||'1'),chain:Q.get('c')||'seven',town:'京町',ward:'小倉北区',tags:{},hour:12});
     m.rare=+(Q.get('r')||0);if(Q.get('p'))m.pers=Q.get('p');if(Q.has('shiny'))m.g.shiny=true;NEWP={key:m.key,pers:1,trait:1,skill:1};
     hatchShow(m,null);const n=+(Q.get('t')||1);for(let i=0;i<n;i++){await sleepR(700);window.AUTOTAP()}return}
