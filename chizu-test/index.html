@@ -15,7 +15,7 @@ button.on{background:#ffc23d}
 <div id="btns"><button id="bDemo">歩くふり</button><button id="bNight">夜にする</button><button id="bMe" style="display:none">自分の位置に戻る</button></div>
 <div id="msg"></div>
 <div id="start"><b style="font-size:20px">地図テスト</b><div>影のモンスターが近くに4体います(テスト用で、本物の店の場所ではありません)。<br>外で1〜2分歩いて、マークがついてくるか見てください。</div><button id="go">はじめる</button><div style="font-size:13px">歩きながら画面を見続けないでね</div></div>
-<script src="../lib/maplibre-gl.js"></script><script src="../chizu.js"></script>
+<script src="../lib/maplibre-gl.js"></script><script src="../chizu_kami.js?v16"></script><script src="../chizu.js?v16"></script>
 <script>
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search);let W,AC,frames=0,fps=0,n=0,lastAcc=null,t0=0,gap=0,walked=0,prev=null,demo=null,st='位置をさがし中',mapErr='';
 const BUD='<svg viewBox="0 0 100 100"><g stroke="#2a2230" stroke-width="5" stroke-linejoin="round"><path d="M28,38 L24,12 L46,28 M72,38 L78,12 L56,28" fill="#ffc23d"/><rect x="18" y="26" width="64" height="62" rx="26" fill="#3cc7a0"/><path d="M32,88 v6 M66,88 v6" stroke-width="9" stroke-linecap="round"/></g><circle cx="46" cy="52" r="5" fill="#2a2230"/><circle cx="70" cy="52" r="5" fill="#2a2230"/><path d="M52,64 q6,6 12,0" fill="none" stroke="#2a2230" stroke-width="4" stroke-linecap="round"/></svg>';
@@ -27,7 +27,7 @@ function got(lat,lon,acc,sp){if(!W.got)place(lat,lon);W.setPos(lat,lon,acc,sp);i
 function begin(){
   $('start').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
   if(!window.maplibregl){msg('地図の部品が読めませんでした');return}
-  try{W=new WalkMap($('map'),{lat:33.8868,lon:130.8826,night:Q.has('night'),meSVG:CZ_ME,buddySVG:BUD,onNear:(k,i)=>{if(i){ding();msg('影が動いた!')}},onFollow:f=>$('bMe').style.display=f?'none':''})}catch(e){mapErr='地図が出せません: '+e.message;stat();return}
+  try{W=new WalkMap($('map'),{lat:33.8868,lon:130.8826,night:Q.has('night'),meSVG:CZ_ME.front,meBack:CZ_ME.back,buddySVG:BUD,onNear:(k,i)=>{if(i){ding();msg('影が動いた!')}},onFollow:f=>$('bMe').style.display=f?'none':''})}catch(e){mapErr='地図が出せません: '+e.message;stat();return}
   window.W=W;W.map.on('error',e=>{mapErr=(e.error&&e.error.message||'地図の読み込みエラー').slice(0,60)});
   if(Q.has('demo')){got(33.8868,130.8826,8,0);st='テスト位置(小倉駅)';$('bDemo').click()}
   else navigator.geolocation.watchPosition(p=>{if(demo)return;const now=performance.now();if(t0)gap=(now-t0)/1000;t0=now;n++;st='GPS OK';got(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed)},
